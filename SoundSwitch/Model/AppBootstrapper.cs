@@ -57,6 +57,7 @@ public sealed class AppBootstrapper : IDisposable
     private readonly SettingsService _settingsService;
     private readonly NotificationManager _notificationManager;
     private readonly MMNotificationClient _mmNotificationClient;
+    private readonly TeamsDesktopObserver _teamsDesktopObserver;
     private readonly IAppInfrastructure _infrastructure;
     private readonly Lazy<TrayIcon> _trayIcon;
     private readonly Lazy<ProfileManager> _profileManager;
@@ -69,6 +70,7 @@ public sealed class AppBootstrapper : IDisposable
         SettingsService settingsService,
         NotificationManager notificationManager,
         MMNotificationClient mmNotificationClient,
+        TeamsDesktopObserver teamsDesktopObserver,
         IAppInfrastructure infrastructure,
         Lazy<TrayIcon> trayIcon,
         Lazy<ProfileManager> profileManager,
@@ -83,6 +85,7 @@ public sealed class AppBootstrapper : IDisposable
         // notification callback at exit (the instance registration was never disposed
         // by MS.DI — review finding on PR #2622).
         _mmNotificationClient = mmNotificationClient;
+        _teamsDesktopObserver = teamsDesktopObserver;
         _infrastructure = infrastructure;
         _trayIcon = trayIcon;
         _profileManager = profileManager;
@@ -135,6 +138,7 @@ public sealed class AppBootstrapper : IDisposable
         // registers, so the first reconcile observes the live set.
         _audioDeviceLister.Refresh(CancellationToken.None);
         _mmNotificationClient.Register();
+        _teamsDesktopObserver.Start();
 
         // === The former InitializeMain, same statement order ===
         JobScheduler.Instance.ScheduleJob(new ProcessNotificationEventsJob(_audioDeviceLister));
@@ -213,6 +217,7 @@ public sealed class AppBootstrapper : IDisposable
     public void Dispose()
     {
         _deviceService?.MarkDeinitialized();
+        _teamsDesktopObserver?.Dispose();
         WindowsAPIAdapter.SystemResumed -= OnSystemResumed;
     }
 
