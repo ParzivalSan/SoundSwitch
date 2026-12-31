@@ -1733,18 +1733,18 @@ public sealed partial class SettingsForm : Form
         var group = new GroupBox
         {
             Text = "Microphone mute sounds",
-            Location = new Point(359, 65),
-            Size = new Size(300, 104),
+            Location = new Point(334, 65),
+            Size = new Size(325, 104),
             TabStop = false
         };
-        var muteLabel = new Label { Text = SettingsStrings.microphone_off, Location = new Point(8, 24), Size = new Size(100, 25), TextAlign = ContentAlignment.MiddleLeft };
-        var unmuteLabel = new Label { Text = SettingsStrings.microphone_on, Location = new Point(8, 62), Size = new Size(90, 25), TextAlign = ContentAlignment.MiddleLeft };
-        _selectMicrophoneMuteSoundButton = CreateMicrophoneSoundButton(new Point(112, 20), SelectMicrophoneMuteSoundButton_Click);
+        var muteLabel = new Label { Text = SettingsStrings.microphone_off, Location = new Point(8, 24), Size = new Size(108, 25), TextAlign = ContentAlignment.MiddleLeft };
+        var unmuteLabel = new Label { Text = SettingsStrings.microphone_on, Location = new Point(8, 62), Size = new Size(108, 25), TextAlign = ContentAlignment.MiddleLeft };
+        _selectMicrophoneMuteSoundButton = CreateMicrophoneSoundButton(new Point(120, 20), SelectMicrophoneMuteSoundButton_Click);
         _deleteMicrophoneMuteSoundButton = CreateMicrophoneSoundDeleteButton(new Point(267, 20), DeleteMicrophoneMuteSoundButton_Click);
-        _selectMicrophoneUnmuteSoundButton = CreateMicrophoneSoundButton(new Point(112, 58), SelectMicrophoneUnmuteSoundButton_Click);
+        _selectMicrophoneUnmuteSoundButton = CreateMicrophoneSoundButton(new Point(120, 58), SelectMicrophoneUnmuteSoundButton_Click);
         _deleteMicrophoneUnmuteSoundButton = CreateMicrophoneSoundDeleteButton(new Point(267, 58), DeleteMicrophoneUnmuteSoundButton_Click);
-        _selectMicrophoneMuteSoundButton.Width = 150;
-        _selectMicrophoneUnmuteSoundButton.Width = 150;
+        _selectMicrophoneMuteSoundButton.Width = 140;
+        _selectMicrophoneUnmuteSoundButton.Width = 140;
         group.Controls.AddRange([muteLabel, unmuteLabel, _selectMicrophoneMuteSoundButton, _deleteMicrophoneMuteSoundButton,
             _selectMicrophoneUnmuteSoundButton, _deleteMicrophoneUnmuteSoundButton]);
         notificationsTabPage.Controls.Add(group);
