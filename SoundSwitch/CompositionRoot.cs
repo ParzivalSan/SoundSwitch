@@ -62,6 +62,7 @@ public static class CompositionRoot
         // mask the pre-refactor context used) and the application error event.
         services.AddSingleton<IAudioDeviceLister>(_ => new CachedAudioDeviceLister(EDeviceState.Active | EDeviceState.Unplugged));
         services.AddSingleton<ErrorEvents>();
+        services.AddSingleton<TeamsDesktopObserver>();
 
         // Model services: the four sub-interfaces, each mapped to its single
         // implementation so resolving the interface and the concrete class yields
