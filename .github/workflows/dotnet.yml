@@ -92,7 +92,7 @@ jobs:
       cancel-in-progress: true
     uses: ./.github/workflows/reusable-build.yml
     with:
-      configuration: Nightly
+      configuration: Release
     secrets: inherit
 
   build-installer:

@@ -161,6 +161,7 @@ public interface ISoundSwitchConfiguration : IConfiguration
 
     TimeSpan BannerOnScreenTime { get; set; }
     int BannerOpacityPercentage { get; set; }
+    int MicrophoneMuteBannerOpacityPercentage { get; set; }
     bool NotificationAdvancedMode { get; set; }
     BannerDisplayInfo BannerDisplayInfo { get; set; }
 
