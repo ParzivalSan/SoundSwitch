@@ -83,6 +83,13 @@ public sealed partial class SettingsForm : Form
     private readonly INotificationSettings _notificationSettings;
     private readonly IAppInfrastructure _infrastructure;
     private readonly TooltipInfoFactory _tooltipInfoFactory;
+    private readonly TeamsDesktopObserver _teamsDesktopObserver;
+    private System.Windows.Forms.Timer _teamsDiagnosticsTimer;
+    private Label _teamsProcessValueLabel;
+    private Label _teamsMeetingValueLabel;
+    private Label _teamsMicrophoneValueLabel;
+    private Label _teamsUpdatedValueLabel;
+    private Label _teamsReasonValueLabel;
     private readonly BannerManager _bannerManager;
     private IDisposable _deviceListRefreshedSubscription;
     private IDisposable _themeChangedSubscription;
@@ -186,16 +193,17 @@ public sealed partial class SettingsForm : Form
     ///     the tray icon's process-wide instance, so the settings dialog does not build
     ///     another set of device subscriptions.
     /// </summary>
-    public static SettingsForm Factory(IDeviceService deviceService, IAppSettings appSettings, INotificationSettings notificationSettings, IAppInfrastructure infrastructure, TooltipInfoFactory tooltipInfoFactory) =>
-        new(deviceService, appSettings, notificationSettings, infrastructure, tooltipInfoFactory);
+    public static SettingsForm Factory(IDeviceService deviceService, IAppSettings appSettings, INotificationSettings notificationSettings, IAppInfrastructure infrastructure, TooltipInfoFactory tooltipInfoFactory, TeamsDesktopObserver teamsDesktopObserver) =>
+        new(deviceService, appSettings, notificationSettings, infrastructure, tooltipInfoFactory, teamsDesktopObserver);
 
-    public SettingsForm(IDeviceService deviceService, IAppSettings appSettings, INotificationSettings notificationSettings, IAppInfrastructure infrastructure, TooltipInfoFactory tooltipInfoFactory)
+    public SettingsForm(IDeviceService deviceService, IAppSettings appSettings, INotificationSettings notificationSettings, IAppInfrastructure infrastructure, TooltipInfoFactory tooltipInfoFactory, TeamsDesktopObserver teamsDesktopObserver)
     {
         _deviceService = deviceService;
         _appSettings = appSettings;
         _notificationSettings = notificationSettings;
         _infrastructure = infrastructure;
         _tooltipInfoFactory = tooltipInfoFactory;
+        _teamsDesktopObserver = teamsDesktopObserver;
         _audioDeviceLister = infrastructure.AudioDeviceLister;
         _bannerManager = new BannerManager(notificationSettings);
         // Form itself
@@ -203,6 +211,7 @@ public sealed partial class SettingsForm : Form
         InitializeMicrophoneSoundControls();
         InitializeBannerAppearanceControls();
         InitializeMuteTargetControls();
+        InitializeTeamsDiagnostics();
         ApplyTheme();
 #if NIGHTLY
         var nightlyChannelCheckBox = new CheckBox
@@ -1091,6 +1100,52 @@ public sealed partial class SettingsForm : Form
         var oldImageList = listView.SmallImageList;
         listView.SmallImageList = null;
         oldImageList?.Dispose();
+    }
+
+
+    private void InitializeTeamsDiagnostics()
+    {
+        var group = new GroupBox
+        {
+            Text = "Microsoft Teams diagnostics",
+            Location = new Point(12, 12),
+            Size = new Size(620, 190),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+        };
+        void AddLine(string caption, int y, out Label value)
+        {
+            var label = new Label { AutoSize = true, Location = new Point(14, y), Text = caption };
+            value = new Label { AutoSize = true, Location = new Point(180, y), Text = "Unknown" };
+            group.Controls.Add(label);
+            group.Controls.Add(value);
+        }
+
+        AddLine("Teams process:", 28, out _teamsProcessValueLabel);
+        AddLine("Meeting:", 54, out _teamsMeetingValueLabel);
+        AddLine("Teams microphone:", 80, out _teamsMicrophoneValueLabel);
+        AddLine("Last update:", 106, out _teamsUpdatedValueLabel);
+        AddLine("Details:", 132, out _teamsReasonValueLabel);
+        _teamsReasonValueLabel.MaximumSize = new Size(420, 0);
+        _teamsMicrophoneValueLabel.Text = "Not available (UI Automation not implemented)";
+        troubleshootingTabPage.Controls.Add(group);
+
+        _teamsDiagnosticsTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+        _teamsDiagnosticsTimer.Tick += (_, _) => RefreshTeamsDiagnostics();
+        _teamsDiagnosticsTimer.Start();
+        RefreshTeamsDiagnostics();
+    }
+
+    private void RefreshTeamsDiagnostics()
+    {
+        if (_teamsDesktopObserver == null)
+            return;
+        var state = _teamsDesktopObserver.GetSnapshot();
+        _teamsProcessValueLabel.Text = state.ProcessRunning == true ? "Detected" :
+            state.ProcessRunning == false ? "Not detected" : "Unknown";
+        _teamsMeetingValueLabel.Text = state.MeetingActive == true ? "Active" :
+            state.MeetingActive == false ? "Inactive" : "Unknown";
+        _teamsUpdatedValueLabel.Text = state.LastUpdated?.ToLocalTime().ToString("T") ?? "—";
+        _teamsReasonValueLabel.Text = state.AvailabilityReason;
     }
 
     private void LocalizeForm()
