@@ -126,3 +126,33 @@ The app integration implementation files are intentionally not fixed until the D
 
 - Validate the exact Discord desktop IPC/voice-state capabilities and Microsoft Teams desktop integration options.
 - If a supported state-aware integration is unavailable for either client, document the limitation and consider an opt-in best-effort mode only after explicit user approval.
+
+
+## 13. Client integration investigation (2026-12-31)
+
+### Microsoft Teams
+
+- The supported desktop user control documented by Microsoft is the meeting UI and the keyboard shortcut `Ctrl+Shift+M`; this is a toggle, not an idempotent set-state operation.
+- Microsoft retired the legacy third-party desktop meeting/call-control integration on 30 June 2026. New integrations must not depend on that removed, unpublished interface.
+- No supported public desktop API was identified that lets an unrelated local process reliably query both active-call state and the local user's Teams mute state, then set that state.
+- Decision: do not implement Teams synchronization through blind shortcut injection, UI scraping, undocumented internal APIs, or the retired integration. Keep Teams unsupported until Microsoft documents a supported state-aware local integration.
+
+References:
+- https://support.microsoft.com/en-us/teams/meetings/mute-and-unmute-your-mic-in-microsoft-teams
+- https://mc.merill.net/message/MC1266901
+
+### Discord
+
+- Discord documents a local Windows named-pipe RPC transport (`\\\\?\\pipe\\discord-ipc-{n}`).
+- The documented RPC surface includes `GET_SELECTED_VOICE_CHANNEL`, `GET_VOICE_SETTINGS` (including the local `mute` flag), `VOICE_CONNECTION_STATUS`, and `VOICE_SETTINGS_UPDATE`. These provide a promising basis for determining voice-channel presence and observing self-mute state without relying on process presence.
+- RPC commands require an authenticated Discord application. The documented flow uses an application client ID and user authorization; access for unapproved apps is restricted to approved testers. The owner must create/register a Discord Developer application and add their account as a tester during development.
+- The RPC reference also documents `SET_VOICE_SETTINGS` with a `mute` field, but the newer Discord Social SDK release notes describe read-only voice-settings access added to RPC in September 2026. The actual write capability and behaviour must therefore be verified against the installed Discord desktop client before enabling synchronization. Do not assume a write succeeds merely because the command appears in the reference.
+- Decision: Discord is the first viable integration candidate. Implement a read-only probe first: connect, authenticate, query selected voice channel and voice settings, subscribe to state/connection updates, and log only availability, call-state and mute-state transitions. Do not write mute state until the probe confirms the supported contract on the user's client.
+
+References:
+- https://discord.com/developers/docs/topics/rpc
+- https://discord.com/developers/docs/social-sdk/release_notes.html
+
+### Next validation step
+
+Create a Discord Developer application for Parzival, add the owner's Discord account as a tester, and provide only the application's public Client ID. Never commit or share the application client secret or OAuth tokens. Then build a small read-only IPC probe and validate the event lifecycle before integrating it with the Windows microphone transition pipeline.
