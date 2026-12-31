@@ -1258,6 +1258,8 @@ public sealed partial class SettingsForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        _teamsDiagnosticsTimer?.Stop();
+        _teamsDiagnosticsTimer?.Dispose();
         _deviceListRefreshedSubscription?.Dispose();
         _themeChangedSubscription?.Dispose();
         _displaySettingsChangedSubscription?.Dispose();
