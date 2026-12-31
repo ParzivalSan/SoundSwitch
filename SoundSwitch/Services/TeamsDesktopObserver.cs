@@ -75,7 +75,10 @@ public sealed class TeamsDesktopObserver : IDisposable
 
     private void ObserveOnce()
     {
-        var running = Process.GetProcessesByName("ms-teams").Any();
+        var processes = Process.GetProcessesByName("ms-teams");
+        var running = processes.Length > 0;
+        foreach (var process in processes)
+            process.Dispose();
         if (_lastLoggedProcessState != running)
         {
             _lastLoggedProcessState = running;
@@ -113,24 +116,32 @@ public sealed class TeamsDesktopObserver : IDisposable
             // Start at EOF on first attach: historical call lines must not be replayed as
             // a live meeting. On rotation, read the new file from byte zero.
             var isRotation = _currentLogPath != null;
+            if (isRotation && File.Exists(_currentLogPath))
+                DrainFile(_currentLogPath, ref _position);
+
             _currentLogPath = latestLog.FullName;
             _position = isRotation ? 0 : latestLog.Length;
             Log.Information("Observing Teams desktop log {LogFile} (rotation: {IsRotation})",
                 latestLog.Name, isRotation);
         }
 
-        using var stream = new FileStream(_currentLogPath, FileMode.Open, FileAccess.Read,
-            FileShare.ReadWrite | FileShare.Delete);
-        if (stream.Length < _position)
-            _position = 0;
+        DrainFile(_currentLogPath, ref _position);
+    }
 
-        stream.Seek(_position, SeekOrigin.Begin);
+    private void DrainFile(string path, ref long position)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        if (stream.Length < position)
+            position = 0;
+
+        stream.Seek(position, SeekOrigin.Begin);
         using var reader = new StreamReader(stream);
         string line;
         while ((line = reader.ReadLine()) != null)
             ProcessLine(line);
 
-        _position = stream.Position;
+        position = stream.Position;
     }
 
     private void ProcessLine(string line)
