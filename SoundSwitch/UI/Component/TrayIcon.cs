@@ -85,6 +85,7 @@ public sealed class TrayIcon : IDisposable
     private readonly IAppSettings _appSettings;
     private readonly INotificationSettings _notificationSettings;
     private readonly IAppInfrastructure _infrastructure;
+    private readonly TeamsDesktopObserver _teamsDesktopObserver;
     private readonly IconDoubleClickFactory _iconDoubleClickFactory;
 
     private ToolStripMenuItem _updateMenuItem;
@@ -98,12 +99,13 @@ public sealed class TrayIcon : IDisposable
     private readonly TimerForm _clickTimer;
     private const int ClickDetectionIntervalMs = 250;
 
-    public TrayIcon(IDeviceService deviceService, IAppSettings appSettings, INotificationSettings notificationSettings, IAppInfrastructure infrastructure)
+    public TrayIcon(IDeviceService deviceService, IAppSettings appSettings, INotificationSettings notificationSettings, IAppInfrastructure infrastructure, TeamsDesktopObserver teamsDesktopObserver)
     {
         _deviceService = deviceService;
         _appSettings = appSettings;
         _notificationSettings = notificationSettings;
         _infrastructure = infrastructure;
+        _teamsDesktopObserver = teamsDesktopObserver;
         _clickTimer = new TimerForm { Interval = ClickDetectionIntervalMs };
         _clickTimer.Tick += NotifyIcon_MouseClick;
 
@@ -441,7 +443,7 @@ public sealed class TrayIcon : IDisposable
                 _settingsForm.BringToFront();
             else
             {
-                _settingsForm = SettingsForm.Factory(_deviceService, _appSettings, _notificationSettings, _infrastructure, _tooltipInfoFactory);
+                _settingsForm = SettingsForm.Factory(_deviceService, _appSettings, _notificationSettings, _infrastructure, _tooltipInfoFactory, _teamsDesktopObserver);
                 _settingsForm.FormClosed += (object sender, FormClosedEventArgs e) =>
                     _settingsForm = null;
                 _settingsForm.Show();
