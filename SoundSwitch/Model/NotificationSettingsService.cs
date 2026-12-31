@@ -49,6 +49,8 @@ public class NotificationSettingsService : INotificationSettings
     private readonly BannerPositionFactory _bannerPositionFactory;
 
     private CachedSound _customNotificationCachedSound;
+    private CachedSound _microphoneMuteCachedSound;
+    private CachedSound _microphoneUnmuteCachedSound;
 
     public NotificationSettingsService()
     {
@@ -99,6 +101,18 @@ public class NotificationSettingsService : INotificationSettings
                 new BannerDataChangedEvent(BannerPosition, BannerPosition, BannerOnScreenTime, BannerOnScreenTime,
                     preValue, value, BannerDisplayInfo, BannerDisplayInfo,
                     MicrophoneMuteBanner, MicrophoneMuteBanner, MicrophoneUnmuteBanner, MicrophoneUnmuteBanner));
+            BannerForm.RefreshVisibleBanners(refreshNotificationSettings: true);
+        }
+    }
+
+    public int MicrophoneMuteBannerOpacityPercentage
+    {
+        get => AppConfigs.Configuration.MicrophoneMuteBannerOpacityPercentage;
+        set
+        {
+            if (value is < 10 or > 100) return;
+            AppConfigs.Configuration.MicrophoneMuteBannerOpacityPercentage = value;
+            AppConfigs.Configuration.Save();
             BannerForm.RefreshVisibleBanners(refreshNotificationSettings: true);
         }
     }
@@ -154,6 +168,38 @@ public class NotificationSettingsService : INotificationSettings
             AppConfigs.Configuration.Save();
             CustomSoundChanged?.Invoke(this, new CustomSoundChangedEvent(oldSound, value));
         }
+    }
+
+    public CachedSound MicrophoneMuteSound
+    {
+        get => GetCachedSound(ref _microphoneMuteCachedSound, AppConfigs.Configuration.MicrophoneMuteSoundFilePath);
+        set => SetMicrophoneSound(ref _microphoneMuteCachedSound, value, sound => AppConfigs.Configuration.MicrophoneMuteSoundFilePath = sound?.FilePath);
+    }
+
+    public CachedSound MicrophoneUnmuteSound
+    {
+        get => GetCachedSound(ref _microphoneUnmuteCachedSound, AppConfigs.Configuration.MicrophoneUnmuteSoundFilePath);
+        set => SetMicrophoneSound(ref _microphoneUnmuteCachedSound, value, sound => AppConfigs.Configuration.MicrophoneUnmuteSoundFilePath = sound?.FilePath);
+    }
+
+    private static CachedSound GetCachedSound(ref CachedSound cachedSound, string filePath)
+    {
+        try
+        {
+            return cachedSound ??= string.IsNullOrWhiteSpace(filePath) ? null : new CachedSound(filePath);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private void SetMicrophoneSound(ref CachedSound cachedSound, CachedSound value, Action<CachedSound> updatePath)
+    {
+        cachedSound = value;
+        updatePath(value);
+        AppConfigs.Configuration.Save();
+        MicrophoneMuteSoundsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public BannerDisplayInfo BannerDisplayInfo
@@ -263,6 +309,28 @@ public class NotificationSettingsService : INotificationSettings
             NotificationSettingsChanged?.Invoke(this,
                 new NotificationSettingsUpdatedEvent(SwitchDeviceNotification, SwitchDeviceNotification,
                     SwitchProfileNotification, SwitchProfileNotification, preValue, value));
+            MuteBannerReconciliationRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public BannerPosition MicrophoneMuteBannerPosition
+    {
+        get => AppConfigs.Configuration.MicrophoneMuteBannerPosition;
+        set
+        {
+            AppConfigs.Configuration.MicrophoneMuteBannerPosition = value;
+            AppConfigs.Configuration.Save();
+            MuteBannerReconciliationRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public BannerDisplayInfo MicrophoneMuteBannerDisplayInfo
+    {
+        get => AppConfigs.Configuration.MicrophoneMuteBannerDisplayInfo;
+        set
+        {
+            AppConfigs.Configuration.MicrophoneMuteBannerDisplayInfo = value;
+            AppConfigs.Configuration.Save();
             MuteBannerReconciliationRequested?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -393,6 +461,17 @@ public class NotificationSettingsService : INotificationSettings
         }
     }
 
+    public Color MicrophoneMuteBannerBackgroundColor
+    {
+        get => Color.FromArgb(AppConfigs.Configuration.MicrophoneMuteBannerBackgroundArgb);
+        set
+        {
+            AppConfigs.Configuration.MicrophoneMuteBannerBackgroundArgb = value.ToArgb();
+            AppConfigs.Configuration.Save();
+            BannerForm.RefreshVisibleBanners();
+        }
+    }
+
     public BannerStyle BannerStyle
     {
         get => Enum.IsDefined(AppConfigs.Configuration.BannerStyle)
@@ -422,4 +501,5 @@ public class NotificationSettingsService : INotificationSettings
     public event EventHandler<NotificationSettingsUpdatedEvent> NotificationSettingsChanged;
     public event EventHandler<BannerDataChangedEvent> BannerSettingsChanged;
     public event EventHandler<CustomSoundChangedEvent> CustomSoundChanged;
+    public event EventHandler MicrophoneMuteSoundsChanged;
 }

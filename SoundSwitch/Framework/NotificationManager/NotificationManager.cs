@@ -57,6 +57,7 @@ public class NotificationManager(INotificationSettings notificationSettings, IAp
         notificationSettings.NotificationSettingsChanged += ModelOnNotificationSettingsChanged;
         SetNotifications(notificationSettings.SwitchDeviceNotification, notificationSettings.SwitchProfileNotification, notificationSettings.MicrophoneMuteNotification);
         notificationSettings.CustomSoundChanged += ModelOnCustomSoundChanged;
+        notificationSettings.MicrophoneMuteSoundsChanged += ModelOnMicrophoneMuteSoundsChanged;
         notificationSettings.BannerSettingsChanged += ModelOnBannerSettingsChanged;
         Log.Information("Notification manager initiated");
     }
@@ -75,6 +76,13 @@ public class NotificationManager(INotificationSettings notificationSettings, IAp
         _microphoneMuteNotification.OnSoundChanged(customSoundChangedEvent.NewSound);
     }
 
+    private void ModelOnMicrophoneMuteSoundsChanged(object sender, EventArgs e)
+    {
+        if (_microphoneMuteNotification?.Configuration == null) return;
+        _microphoneMuteNotification.Configuration.MicrophoneMuteSound = notificationSettings.MicrophoneMuteSound;
+        _microphoneMuteNotification.Configuration.MicrophoneUnmuteSound = notificationSettings.MicrophoneUnmuteSound;
+    }
+
     private void ModelOnNotificationSettingsChanged(object sender, NotificationSettingsUpdatedEvent notificationSettingsUpdatedEvent)
     {
         SetNotifications(notificationSettingsUpdatedEvent.NewSwitchDeviceSettings,
@@ -88,10 +96,15 @@ public class NotificationManager(INotificationSettings notificationSettings, IAp
         _switchDeviceNotification = BuildNotification(switchDeviceType);
         _switchProfileNotification = BuildNotification(switchProfileType);
         _microphoneMuteNotification = BuildNotification(microphoneMuteType);
+        if (_microphoneMuteNotification?.Configuration != null)
+        {
+            _microphoneMuteNotification.Configuration.MicrophoneMuteSound = notificationSettings.MicrophoneMuteSound;
+            _microphoneMuteNotification.Configuration.MicrophoneUnmuteSound = notificationSettings.MicrophoneUnmuteSound;
+        }
 
         // The banner notification instance is shared, so leaving banner notifications must
         // dismiss persistent mute banners that were already on screen.
-        if (wasMicrophoneMuteBanner && microphoneMuteType != NotificationType.BannerNotification)
+        if (wasMicrophoneMuteBanner && !IsMicrophoneBannerType(microphoneMuteType))
             ((NotificationBanner)_notificationFactory.Get(NotificationType.BannerNotification)).ClearPersistentMuteBanners();
     }
 
@@ -103,6 +116,8 @@ public class NotificationManager(INotificationSettings notificationSettings, IAp
             Icon = infrastructure.TrayIcon.NotifyIcon,
             DefaultSound = Resources.NotificationSound,
             BannerPosition = notificationSettings.BannerPosition,
+            MicrophoneMuteBannerPosition = notificationSettings.MicrophoneMuteBannerPosition,
+            MicrophoneMuteBannerDisplayInfo = notificationSettings.MicrophoneMuteBannerDisplayInfo,
             DisplayInfo = notificationSettings.BannerDisplayInfo,
             Ttl = notificationSettings.BannerOnScreenTime,
             Opacity = notificationSettings.BannerOpacityPercentage,
@@ -268,8 +283,11 @@ public class NotificationManager(INotificationSettings notificationSettings, IAp
     /// "show mute banners only for the selected input" scope; sound and toast notifications
     /// keep reporting every microphone.
     /// </summary>
+    private static bool IsMicrophoneBannerType(NotificationType type) =>
+        type is NotificationType.BannerNotification or NotificationType.BannerAndSoundNotification;
+
     public bool MicrophoneMuteNotificationIsBanner =>
-        _microphoneMuteNotification?.TypeEnum == NotificationType.BannerNotification;
+        _microphoneMuteNotification?.TypeEnum is NotificationType.BannerNotification or NotificationType.BannerAndSoundNotification;
 
     /// <summary>
     /// Reconciles the persistent mute banners after the mute target or banner scope changed.
@@ -290,6 +308,7 @@ public class NotificationManager(INotificationSettings notificationSettings, IAp
         deviceService.DefaultDeviceChanged -= ModelOnDefaultDeviceChanged;
         notificationSettings.NotificationSettingsChanged -= ModelOnNotificationSettingsChanged;
         notificationSettings.CustomSoundChanged -= ModelOnCustomSoundChanged;
+        notificationSettings.MicrophoneMuteSoundsChanged -= ModelOnMicrophoneMuteSoundsChanged;
         notificationSettings.BannerSettingsChanged -= ModelOnBannerSettingsChanged;
     }
 }

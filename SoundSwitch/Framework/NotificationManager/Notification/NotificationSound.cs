@@ -98,8 +98,9 @@ internal class NotificationSound : INotification
         _cancellationTokenSource = new CancellationTokenSource();
 
         CachedSound soundNotification;
-        if (HasCustomSound())
-            soundNotification = Configuration.CustomSound;
+        var microphoneSound = newMuteState ? Configuration.MicrophoneMuteSound : Configuration.MicrophoneUnmuteSound;
+        if (microphoneSound != null && File.Exists(microphoneSound.FilePath))
+            soundNotification = microphoneSound;
         else
             soundNotification = new CachedSound(GetStreamCopy());
 

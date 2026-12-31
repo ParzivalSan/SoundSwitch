@@ -19,4 +19,21 @@ public class ConfigurationDefaultsTests
     {
         new SoundSwitchConfiguration().ChangeCommunications.Should().BeTrue();
     }
+    [Test]
+    public void FreshConfiguration_MicrophoneBanner_IsIconOnlyAtBottomRight()
+    {
+        var configuration = new SoundSwitchConfiguration();
+
+        configuration.MicrophoneMuteBannerPosition.Should().Be(SoundSwitch.Framework.Banner.BannerPosition.BannerPosition.BottomRight);
+        configuration.MicrophoneMuteBannerDisplayInfo.Should().Be(SoundSwitch.Framework.Banner.BannerDisplayInfo.BannerDisplayInfo.IconOnly);
+    }
+
+    [Test]
+    public void FreshConfiguration_MicrophoneMuteSounds_AreUnsetByDefault()
+    {
+        var configuration = new SoundSwitchConfiguration();
+
+        configuration.MicrophoneMuteSoundFilePath.Should().BeNull();
+        configuration.MicrophoneUnmuteSoundFilePath.Should().BeNull();
+    }
 }

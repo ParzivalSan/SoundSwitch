@@ -670,6 +670,24 @@ namespace SoundSwitch.Localization {
                 return ResourceManager.GetString("banner.displayInfo", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Configure for.
+        /// </summary>
+        internal static string banner_appearance_scope {
+            get {
+                return ResourceManager.GetString("banner.appearance.scope", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Microphone mute.
+        /// </summary>
+        internal static string banner_appearance_microphone_mute {
+            get {
+                return ResourceManager.GetString("banner.appearance.microphoneMute", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to How the banner is displayed.

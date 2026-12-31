@@ -182,12 +182,17 @@ public partial class BannerForm : Form
 
         if (refreshNotificationSettings)
         {
-            var opacity = _notificationSettings.BannerOpacityPercentage;
+            var isMicrophoneBanner = !string.IsNullOrEmpty(_currentData.MicrophoneId);
+            var opacity = isMicrophoneBanner
+                ? _notificationSettings.MicrophoneMuteBannerOpacityPercentage
+                : _notificationSettings.BannerOpacityPercentage;
             // Keep the opacity reduction applied by stacking, and never brighten a fade-out.
             if (!_hiding)
                 Opacity = Math.Clamp(Opacity + (opacity - _currentData.Opacity) / 100.0, 0.0, 1.0);
             _currentData.Opacity = opacity;
-            _currentData.DisplayInfo = _notificationSettings.BannerDisplayInfo;
+            _currentData.DisplayInfo = isMicrophoneBanner
+                ? _notificationSettings.MicrophoneMuteBannerDisplayInfo
+                : _notificationSettings.BannerDisplayInfo;
         }
 
         ApplyColors();
@@ -596,7 +601,9 @@ public partial class BannerForm : Form
     /// </summary>
     private void ApplyColors()
     {
-        BackColor = _notificationSettings.BannerBackgroundColor;
+        BackColor = string.IsNullOrEmpty(_currentData?.MicrophoneId)
+            ? _notificationSettings.BannerBackgroundColor
+            : _notificationSettings.MicrophoneMuteBannerBackgroundColor;
         ForeColor = BannerAppearance.ContrastingForeground(BackColor);
         lblTitle.ForeColor = ForeColor;
         lblTop.ForeColor = ForeColor;

@@ -797,6 +797,12 @@ Press Esc to close.</value>
   <data name="banner.displayInfo" xml:space="preserve">
     <value>Display Info</value>
   </data>
+  <data name="banner.appearance.scope" xml:space="preserve">
+    <value>Configure for</value>
+  </data>
+  <data name="banner.appearance.microphoneMute" xml:space="preserve">
+    <value>Microphone mute</value>
+  </data>
   <data name="banner.displayInfo.tooltip" xml:space="preserve">
     <value>How the banner is displayed</value>
   </data>

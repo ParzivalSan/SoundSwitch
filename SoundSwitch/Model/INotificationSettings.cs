@@ -45,10 +45,15 @@ public interface INotificationSettings
     /// </summary>
     CachedSound CustomNotificationSound { get; set; }
 
+    CachedSound MicrophoneMuteSound { get; set; }
+    CachedSound MicrophoneUnmuteSound { get; set; }
+
     /// <summary>
     /// What did the user want as Banner Position of device changed
     /// </summary>
     BannerPosition BannerPosition { get; set; }
+    BannerPosition MicrophoneMuteBannerPosition { get; set; }
+    BannerDisplayInfo MicrophoneMuteBannerDisplayInfo { get; set; }
 
     Point CustomBannerPosition { get; set; }
 
@@ -61,6 +66,7 @@ public interface INotificationSettings
     TimeSpan BannerOnScreenTime { get; set; }
     int BannerOnScreenTimeSecs { get; set; }
     int BannerOpacityPercentage { get; set; }
+    int MicrophoneMuteBannerOpacityPercentage { get; set; }
 
     /// <summary>
     /// Current banner position implementation based on the BannerPosition setting
@@ -94,6 +100,7 @@ public interface INotificationSettings
     bool NotifyUsingPrimaryScreen { get; set; }
     string BannerMonitorDeviceName { get; set; }
     Color BannerBackgroundColor { get; set; }
+    Color MicrophoneMuteBannerBackgroundColor { get; set; }
     int BannerScalePercentage { get; set; }
     BannerStyle BannerStyle { get; set; }
 
@@ -121,4 +128,6 @@ public interface INotificationSettings
     /// When the custom sound is changed
     /// </summary>
     event EventHandler<CustomSoundChangedEvent> CustomSoundChanged;
+
+    event EventHandler MicrophoneMuteSoundsChanged;
 }

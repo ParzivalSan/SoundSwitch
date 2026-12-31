@@ -57,6 +57,8 @@ public interface ISoundSwitchConfiguration : IConfiguration
     NotificationType SwitchProfileNotification { get; set; }
     NotificationType MicrophoneMuteNotification { get; set; }
     BannerPosition BannerPosition { get; set; }
+    BannerPosition MicrophoneMuteBannerPosition { get; set; }
+    BannerDisplayInfo MicrophoneMuteBannerDisplayInfo { get; set; }
     Point CustomBannerPosition { get; set; }
 
     /// <summary>
@@ -73,6 +75,8 @@ public interface ISoundSwitchConfiguration : IConfiguration
     MicrophoneMute MicrophoneUnmuteBanner { get; set; }
     bool IncludeBetaVersions { get; set; }
     string CustomNotificationFilePath { get; set; }
+    string MicrophoneMuteSoundFilePath { get; set; }
+    string MicrophoneUnmuteSoundFilePath { get; set; }
     UpdateMode UpdateMode { get; set; }
     Language Language { get; set; }
 
@@ -88,6 +92,7 @@ public interface ISoundSwitchConfiguration : IConfiguration
     bool NotifyUsingPrimaryScreen { get; set; }
     string BannerMonitorDeviceName { get; set; }
     int BannerBackgroundArgb { get; set; }
+    int MicrophoneMuteBannerBackgroundArgb { get; set; }
     int BannerScalePercentage { get; set; }
     BannerStyle BannerStyle { get; set; }
 

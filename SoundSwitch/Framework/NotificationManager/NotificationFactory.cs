@@ -29,7 +29,8 @@ public class NotificationFactory(INotificationSettings notificationSettings, IDe
             new NotificationNone(),
             new NotificationBanner(notificationSettings, deviceService),
             new NotificationWindows(),
-            new NotificationSound()
+            new NotificationSound(),
+            new NotificationBannerAndSound(notificationSettings, deviceService)
         };
 
     protected override IReadOnlyDictionary<NotificationType, INotification> DataSource()

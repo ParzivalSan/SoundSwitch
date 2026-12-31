@@ -96,17 +96,23 @@ public class SoundSwitchConfiguration : ISoundSwitchConfiguration
     public NotificationType SwitchProfileNotification { get; set; } = NotificationType.NoNotification;
     public NotificationType MicrophoneMuteNotification { get; set; } = NotificationType.NoNotification;
     public BannerPosition BannerPosition { get; set; } = BannerPosition.TopLeft;
+    public BannerPosition MicrophoneMuteBannerPosition { get; set; } = BannerPosition.BottomRight;
+    public BannerDisplayInfo MicrophoneMuteBannerDisplayInfo { get; set; } = BannerDisplayInfo.IconOnly;
     public Point CustomBannerPosition { get; set; } = Point.Empty;
     public bool HasCustomBannerPosition { get; set; }
     public MicrophoneMute MicrophoneMuteBanner { get; set; } = MicrophoneMute.Persistent;
     public MicrophoneMute MicrophoneUnmuteBanner { get; set; } = MicrophoneMute.None;
     public string CustomNotificationFilePath { get; set; }
+    public string MicrophoneMuteSoundFilePath { get; set; }
+    public string MicrophoneUnmuteSoundFilePath { get; set; }
     public TimeSpan BannerOnScreenTime { get; set; } = TimeSpan.FromSeconds(3);
     public int BannerOpacityPercentage { get; set; } = 100;
+    public int MicrophoneMuteBannerOpacityPercentage { get; set; } = 100;
     public int MaxNumberNotification { get; set; } = 5;
     public bool NotifyUsingPrimaryScreen { get; set; }
     public string BannerMonitorDeviceName { get; set; }
     public int BannerBackgroundArgb { get; set; } = Color.Black.ToArgb();
+    public int MicrophoneMuteBannerBackgroundArgb { get; set; } = Color.Black.ToArgb();
     public int BannerScalePercentage { get; set; } = 100;
     public BannerStyle BannerStyle { get; set; } = BannerStyle.Normal;
     public BannerDisplayInfo BannerDisplayInfo { get; set; } = BannerDisplayInfo.FullDisplay;

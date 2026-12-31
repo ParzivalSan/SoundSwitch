@@ -35,12 +35,17 @@ public class NotificationManagerMuteTests
         public NotificationType MicrophoneMuteNotification { get; set; }
         public bool NotificationAdvancedMode { get; set; }
         public CachedSound CustomNotificationSound { get; set; }
+        public CachedSound MicrophoneMuteSound { get; set; }
+        public CachedSound MicrophoneUnmuteSound { get; set; }
         public BannerPosition BannerPosition { get; set; }
+        public BannerPosition MicrophoneMuteBannerPosition { get; set; }
+        public BannerDisplayInfo MicrophoneMuteBannerDisplayInfo { get; set; }
         public Point CustomBannerPosition { get; set; }
         public bool HasCustomBannerPosition { get; }
         public TimeSpan BannerOnScreenTime { get; set; }
         public int BannerOnScreenTimeSecs { get; set; }
         public int BannerOpacityPercentage { get; set; }
+        public int MicrophoneMuteBannerOpacityPercentage { get; set; } = 100;
         public IPosition BannerPositionImpl => null;
         public BannerDisplayInfo BannerDisplayInfo { get; set; }
         public MicrophoneMute MicrophoneMuteBanner { get; set; }
@@ -50,6 +55,7 @@ public class NotificationManagerMuteTests
         public bool NotifyUsingPrimaryScreen { get; set; }
         public string BannerMonitorDeviceName { get; set; }
         public Color BannerBackgroundColor { get; set; }
+        public Color MicrophoneMuteBannerBackgroundColor { get; set; }
         public int BannerScalePercentage { get; set; }
         public SoundSwitch.Framework.Banner.BannerStyle BannerStyle { get; set; }
 
@@ -57,6 +63,7 @@ public class NotificationManagerMuteTests
         public event EventHandler<NotificationSettingsUpdatedEvent> NotificationSettingsChanged;
         public event EventHandler<BannerDataChangedEvent> BannerSettingsChanged;
         public event EventHandler<CustomSoundChangedEvent> CustomSoundChanged;
+        public event EventHandler MicrophoneMuteSoundsChanged;
 #pragma warning restore CS0067
 
         public void SetBannerMonitor(string deviceName, bool usePrimaryScreen) { }

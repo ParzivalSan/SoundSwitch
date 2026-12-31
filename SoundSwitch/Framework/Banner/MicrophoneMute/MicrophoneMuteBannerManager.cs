@@ -18,6 +18,9 @@ using System.Linq;
 
 using Serilog;
 
+using SoundSwitch.Framework.Banner.BannerPosition;
+using SoundSwitch.Framework.Banner.BannerPosition.Position;
+using BannerPositionEnum = SoundSwitch.Framework.Banner.BannerPosition.BannerPosition;
 using SoundSwitch.Framework.NotificationManager.Notification;
 using SoundSwitch.Framework.Telemetry;
 using SoundSwitch.Model;
@@ -33,6 +36,7 @@ public class MicrophoneMuteBannerManager(INotificationSettings notificationSetti
     private static System.Threading.SynchronizationContext _syncContext;
     private readonly Dictionary<string, BannerForm> _activeBanners = new();
     private const int SPACING = 10;
+    private readonly BannerPositionFactory _bannerPositionFactory = new(notificationSettings);
 
     /// <summary>
     /// Whether the UI-thread synchronization context captured by <see cref="Setup"/> is
@@ -85,11 +89,14 @@ public class MicrophoneMuteBannerManager(INotificationSettings notificationSetti
     private void ShowStateBanner(string microphoneId, string microphoneName, bool isMuted)
     {
         var data = NotificationContentBuilder.BuildMicrophoneBanner(microphoneName, isMuted);
+        data.MicrophoneId = microphoneId;
         data.Priority = 3;
-        data.Position = notificationSettings.BannerPositionImpl;
+        data.Position = notificationSettings.MicrophoneMuteBannerPosition == BannerPositionEnum.Custom
+            ? new PositionCustom(notificationSettings)
+            : _bannerPositionFactory.Get(notificationSettings.MicrophoneMuteBannerPosition);
         data.Ttl = TimeSpan.MaxValue;
-        data.Opacity = notificationSettings.BannerOpacityPercentage;
-        data.DisplayInfo = notificationSettings.BannerDisplayInfo;
+        data.Opacity = notificationSettings.MicrophoneMuteBannerOpacityPercentage;
+        data.DisplayInfo = notificationSettings.MicrophoneMuteBannerDisplayInfo;
         data.OnClick = (sender, args) =>
         {
             if (isMuted)

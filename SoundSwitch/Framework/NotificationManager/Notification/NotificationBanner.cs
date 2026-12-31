@@ -186,6 +186,9 @@ internal class NotificationBanner(INotificationSettings notificationSettings, ID
         var content = NotificationContentBuilder.BuildMicrophoneBanner(microphoneName, newMuteState);
 
         var bannerData = CreateBannerData();
+        bannerData.Position = _bannerPositionFactory.Get(notificationSettings.MicrophoneMuteBannerPosition);
+        bannerData.DisplayInfo = notificationSettings.MicrophoneMuteBannerDisplayInfo;
+        bannerData.Opacity = notificationSettings.MicrophoneMuteBannerOpacityPercentage;
         bannerData.MicrophoneId = deviceId;
         bannerData.Priority = content.Priority;
         bannerData.Image = content.Image;

@@ -28,7 +28,11 @@ public class NotificationConfiguration : INotificationConfiguration
     public NotifyIcon Icon { get; set; }
     public Stream DefaultSound { get; set; }
     public CachedSound CustomSound { get; set; }
+    public CachedSound MicrophoneMuteSound { get; set; }
+    public CachedSound MicrophoneUnmuteSound { get; set; }
     public BannerPosition BannerPosition { get; set; }
+    public BannerPosition MicrophoneMuteBannerPosition { get; set; }
+    public BannerDisplayInfo MicrophoneMuteBannerDisplayInfo { get; set; }
     public BannerDisplayInfo DisplayInfo { get; set; }
     public TimeSpan Ttl { get; set; }
     public int Opacity { get; set; }

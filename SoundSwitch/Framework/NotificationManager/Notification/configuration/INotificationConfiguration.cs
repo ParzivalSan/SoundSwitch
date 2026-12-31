@@ -28,7 +28,11 @@ public interface INotificationConfiguration
     NotifyIcon Icon { get; set; }
     Stream DefaultSound { get; set; }
     CachedSound CustomSound { get; set; }
+    CachedSound MicrophoneMuteSound { get; set; }
+    CachedSound MicrophoneUnmuteSound { get; set; }
     BannerPosition BannerPosition { get; set; }
+    BannerPosition MicrophoneMuteBannerPosition { get; set; }
+    BannerDisplayInfo MicrophoneMuteBannerDisplayInfo { get; set; }
     BannerDisplayInfo DisplayInfo { get; set; }
     TimeSpan Ttl { get; set; }
     int Opacity { get; set; }

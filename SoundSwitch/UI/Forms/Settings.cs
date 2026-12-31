@@ -90,6 +90,9 @@ public sealed partial class SettingsForm : Form
     private bool _suppressBannerMonitorSelection;
     private Panel _bannerColorSwatch;
     private ComboBox _bannerMonitorComboBox;
+    private ComboBox _bannerAppearanceScopeComboBox;
+    private bool _isMicrophoneMuteBannerAppearance;
+    private bool _suppressBannerAppearanceScopeChange;
     private Button _bannerColorButton;
     private NumericUpDownWithUnits _bannerScaleUpDown;
     private TableLayoutPanel _muteTargetPanel;
@@ -97,6 +100,13 @@ public sealed partial class SettingsForm : Form
     private ComboBox _muteTargetComboBox;
     private ToolTip _muteTargetTooltip;
     private bool _suppressMuteTargetSelection;
+    private readonly OpenFileDialog _microphoneSoundFileDialog = new() { Filter = "WAV audio (*.wav)|*.wav", CheckFileExists = true, CheckPathExists = true };
+    private readonly ToolTip _microphoneSoundToolTip = new();
+    private bool _selectingUnmuteSound;
+    private Button _selectMicrophoneMuteSoundButton;
+    private Button _deleteMicrophoneMuteSoundButton;
+    private Button _selectMicrophoneUnmuteSoundButton;
+    private Button _deleteMicrophoneUnmuteSoundButton;
     private CheckBox _limitMuteBannersCheckBox;
 
     private const int RECT_PEN_WIDTH = 4;
@@ -190,6 +200,7 @@ public sealed partial class SettingsForm : Form
         _bannerManager = new BannerManager(notificationSettings);
         // Form itself
         InitializeComponent();
+        InitializeMicrophoneSoundControls();
         InitializeBannerAppearanceControls();
         InitializeMuteTargetControls();
         ApplyTheme();
@@ -283,8 +294,7 @@ public sealed partial class SettingsForm : Form
         onScreenTimeTooltip.SetToolTip(onScreenUpDown, SettingsStrings.banner_onscreen_time_tooltip);
         onScreenTimeTooltip.SetToolTip(onScreenTimeLabel, SettingsStrings.banner_onscreen_time_tooltip);
 
-        opacityUpDown.DataBindings.Add(nameof(NumericUpDown.Value), _notificationSettings,
-            nameof(INotificationSettings.BannerOpacityPercentage), false, DataSourceUpdateMode.OnPropertyChanged);
+        BindBannerOpacitySetting();
         new ToolTip().SetToolTip(opacityUpDown, SettingsStrings.banner_opacity_tooltip);
 
         singleNotificationCheckbox.DataBindings.Add(nameof(CheckBox.Checked), _notificationSettings,
@@ -317,7 +327,7 @@ public sealed partial class SettingsForm : Form
         new ToolTip().SetToolTip(deleteSoundButton, SettingsStrings.disableCustomSound_tooltip);        
         new ToolTip().SetToolTip(selectSoundButton, SettingsStrings.selectSoundButton_tooltip);
 
-        switch (_notificationSettings.BannerPosition)
+        switch (GetSelectedBannerPosition())
         {
             case BannerPosition.TopLeft:
                 positionTopLeftRadioButton.Checked = true;
@@ -599,6 +609,42 @@ public sealed partial class SettingsForm : Form
         var rowPitch = Math.Max(1, opacityUpDown.Top - onScreenUpDown.Top);
         var rowHeight = Math.Max(opacityUpDown.Height, opacityLabel.Height);
         var rowGap = rowPitch - rowHeight;
+
+        // A single set of familiar banner controls edits either regular notifications or
+        // microphone-mute banners. The position enum and Display Info choices are shared;
+        // only their selected values are stored independently.
+        bannerOptionsGroupBox.Controls.Add(new Label
+        {
+            Name = "bannerAppearanceScopeLabel",
+            Text = SettingsStrings.banner_appearance_scope,
+            Location = new Point(displayInfoLabel.Left, 18),
+            Size = new Size(displayInfoLabel.Width, displayInfoLabel.Height),
+            TextAlign = ContentAlignment.MiddleRight
+        });
+        _bannerAppearanceScopeComboBox = new ComboBox
+        {
+            Name = "bannerAppearanceScopeComboBox",
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Location = new Point(bannerDisplayComboBox.Left, 18),
+            Size = bannerDisplayComboBox.Size
+        };
+        _bannerAppearanceScopeComboBox.Items.AddRange([
+            $"{SettingsStrings.switchDevice} / {SettingsStrings.switchProfile}",
+            SettingsStrings.banner_appearance_microphone_mute
+        ]);
+        _bannerAppearanceScopeComboBox.SelectedIndex = 0;
+        _bannerAppearanceScopeComboBox.SelectedIndexChanged += BannerAppearanceScopeComboBox_SelectedIndexChanged;
+        bannerOptionsGroupBox.Controls.Add(_bannerAppearanceScopeComboBox);
+
+        // Reserve one row for "Configure for" before the existing options.
+        singleNotificationCheckbox.Top += rowPitch;
+        onScreenTimeLabel.Top += rowPitch;
+        onScreenUpDown.Top += rowPitch;
+        opacityLabel.Top += rowPitch;
+        opacityUpDown.Top += rowPitch;
+        displayInfoLabel.Top += rowPitch;
+        bannerDisplayComboBox.Top += rowPitch;
+
         var styleRowTop = bannerDisplayComboBox.Top;
         var styleTabIndex = bannerDisplayComboBox.TabIndex;
         bannerDisplayComboBox.Top += rowPitch;
@@ -673,10 +719,10 @@ public sealed partial class SettingsForm : Form
         };
         void PickBannerBackgroundColor()
         {
-            using var dialog = new ColorDialog { Color = _notificationSettings.BannerBackgroundColor, FullOpen = true };
+            using var dialog = new ColorDialog { Color = GetSelectedBannerBackgroundColor(), FullOpen = true };
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
-            _notificationSettings.BannerBackgroundColor = dialog.Color;
+            SetSelectedBannerBackgroundColor(dialog.Color);
             ShowSelectedBannerColor();
         }
 
@@ -868,7 +914,21 @@ public sealed partial class SettingsForm : Form
     /// dark mode this app opts into, WinForms renders <see cref="Button"/> with the themed
     /// background and ignores an explicitly assigned <c>BackColor</c>.
     /// </remarks>
-    private void ShowSelectedBannerColor() => _bannerColorSwatch.BackColor = _notificationSettings.BannerBackgroundColor;
+    private Color GetSelectedBannerBackgroundColor() =>
+        _isMicrophoneMuteBannerAppearance
+            ? _notificationSettings.MicrophoneMuteBannerBackgroundColor
+            : _notificationSettings.BannerBackgroundColor;
+
+    private void SetSelectedBannerBackgroundColor(Color color)
+    {
+        if (_isMicrophoneMuteBannerAppearance)
+            _notificationSettings.MicrophoneMuteBannerBackgroundColor = color;
+        else
+            _notificationSettings.BannerBackgroundColor = color;
+        ShowSelectedBannerColor();
+    }
+
+    private void ShowSelectedBannerColor() => _bannerColorSwatch.BackColor = GetSelectedBannerBackgroundColor();
 
     /// <summary>
     /// Reads a banner specific resource, falling back to the key so a missing translation is
@@ -1667,6 +1727,112 @@ public sealed partial class SettingsForm : Form
         });
     }
 
+    private void InitializeMicrophoneSoundControls()
+    {
+        var group = new GroupBox
+        {
+            Text = "Microphone mute sounds",
+            Location = new Point(359, 65),
+            Size = new Size(300, 104),
+            TabStop = false
+        };
+        var muteLabel = new Label { Text = SettingsStrings.microphone_off, Location = new Point(8, 24), Size = new Size(80, 25), TextAlign = ContentAlignment.MiddleLeft };
+        var unmuteLabel = new Label { Text = SettingsStrings.microphone_on, Location = new Point(8, 62), Size = new Size(80, 25), TextAlign = ContentAlignment.MiddleLeft };
+        _selectMicrophoneMuteSoundButton = CreateMicrophoneSoundButton(new Point(94, 20), SelectMicrophoneMuteSoundButton_Click);
+        _deleteMicrophoneMuteSoundButton = CreateMicrophoneSoundDeleteButton(new Point(267, 20), DeleteMicrophoneMuteSoundButton_Click);
+        _selectMicrophoneUnmuteSoundButton = CreateMicrophoneSoundButton(new Point(94, 58), SelectMicrophoneUnmuteSoundButton_Click);
+        _deleteMicrophoneUnmuteSoundButton = CreateMicrophoneSoundDeleteButton(new Point(267, 58), DeleteMicrophoneUnmuteSoundButton_Click);
+        group.Controls.AddRange([muteLabel, unmuteLabel, _selectMicrophoneMuteSoundButton, _deleteMicrophoneMuteSoundButton,
+            _selectMicrophoneUnmuteSoundButton, _deleteMicrophoneUnmuteSoundButton]);
+        notificationsTabPage.Controls.Add(group);
+        _microphoneSoundFileDialog.FileOk += MicrophoneSoundFileDialog_FileOk;
+        RefreshMicrophoneSoundButtons();
+    }
+
+    private static Button CreateMicrophoneSoundButton(Point location, EventHandler clickHandler)
+    {
+        var button = new Button
+        {
+            Location = location,
+            Size = new Size(168, 25),
+            Text = SettingsStrings.buttonSelect + "…",
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
+        };
+        button.Click += clickHandler;
+        return button;
+    }
+
+    private static Button CreateMicrophoneSoundDeleteButton(Point location, EventHandler clickHandler)
+    {
+        var button = new Button
+        {
+            Location = location,
+            Size = new Size(25, 25),
+            Image = Resources.delete,
+            Visible = false
+        };
+        button.Click += clickHandler;
+        return button;
+    }
+
+    private void RefreshMicrophoneSoundButtons()
+    {
+        SetMicrophoneSoundButton(_selectMicrophoneMuteSoundButton, _deleteMicrophoneMuteSoundButton, _notificationSettings.MicrophoneMuteSound);
+        SetMicrophoneSoundButton(_selectMicrophoneUnmuteSoundButton, _deleteMicrophoneUnmuteSoundButton, _notificationSettings.MicrophoneUnmuteSound);
+    }
+
+    private void SetMicrophoneSoundButton(Button selectButton, Button deleteButton, CachedSound sound)
+    {
+        var hasSound = sound != null && File.Exists(sound.FilePath);
+        selectButton.Text = hasSound ? Path.GetFileName(sound.FilePath) : SettingsStrings.buttonSelect + "…";
+        selectButton.Width = 168;
+        _microphoneSoundToolTip.SetToolTip(selectButton, hasSound ? sound.FilePath : SettingsStrings.selectSoundButton_tooltip);
+        deleteButton.Visible = hasSound;
+    }
+
+    private void SelectMicrophoneMuteSoundButton_Click(object sender, EventArgs e)
+    {
+        _selectingUnmuteSound = false;
+        _microphoneSoundFileDialog.ShowDialog(this);
+    }
+
+    private void SelectMicrophoneUnmuteSoundButton_Click(object sender, EventArgs e)
+    {
+        _selectingUnmuteSound = true;
+        _microphoneSoundFileDialog.ShowDialog(this);
+    }
+
+    private void MicrophoneSoundFileDialog_FileOk(object sender, CancelEventArgs e)
+    {
+        try
+        {
+            var sound = new CachedSound(_microphoneSoundFileDialog.FileName);
+            if (_selectingUnmuteSound)
+                _notificationSettings.MicrophoneUnmuteSound = sound;
+            else
+                _notificationSettings.MicrophoneMuteSound = sound;
+            RefreshMicrophoneSoundButtons();
+        }
+        catch (Exception)
+        {
+            e.Cancel = true;
+            MessageBox.Show("Please select a valid WAV file.", "Invalid sound file", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void DeleteMicrophoneMuteSoundButton_Click(object sender, EventArgs e)
+    {
+        _notificationSettings.MicrophoneMuteSound = null;
+        RefreshMicrophoneSoundButtons();
+    }
+
+    private void DeleteMicrophoneUnmuteSoundButton_Click(object sender, EventArgs e)
+    {
+        _notificationSettings.MicrophoneUnmuteSound = null;
+        RefreshMicrophoneSoundButtons();
+    }
+
     private void SwitchProfileNotificationComboBox_SelectedValueChanged(object sender, EventArgs e)
     {
         SetComboBoxValue<NotificationType>(sender, selectedItem =>
@@ -1744,10 +1910,74 @@ public sealed partial class SettingsForm : Form
             _notificationSettings.MicrophoneUnmuteBanner = selectedItem.Enum);
     }
 
+    private BannerPosition GetSelectedBannerPosition() =>
+        _isMicrophoneMuteBannerAppearance
+            ? _notificationSettings.MicrophoneMuteBannerPosition
+            : _notificationSettings.BannerPosition;
+
+    private void SetSelectedBannerPosition(BannerPosition position)
+    {
+        if (_isMicrophoneMuteBannerAppearance)
+            _notificationSettings.MicrophoneMuteBannerPosition = position;
+        else
+            _notificationSettings.BannerPosition = position;
+    }
+
+    private void BindBannerOpacitySetting()
+    {
+        opacityUpDown.DataBindings.Clear();
+        opacityUpDown.DataBindings.Add(nameof(NumericUpDown.Value), _notificationSettings,
+            _isMicrophoneMuteBannerAppearance
+                ? nameof(INotificationSettings.MicrophoneMuteBannerOpacityPercentage)
+                : nameof(INotificationSettings.BannerOpacityPercentage),
+            false, DataSourceUpdateMode.OnPropertyChanged);
+    }
+
+    private void BannerAppearanceScopeComboBox_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (_suppressBannerAppearanceScopeChange || _bannerAppearanceScopeComboBox.SelectedIndex < 0)
+            return;
+
+        _isMicrophoneMuteBannerAppearance = _bannerAppearanceScopeComboBox.SelectedIndex == 1;
+        BindBannerOpacitySetting();
+        var selectedPosition = GetSelectedBannerPosition();
+        var selectedDisplayInfo = _isMicrophoneMuteBannerAppearance
+            ? _notificationSettings.MicrophoneMuteBannerDisplayInfo
+            : _notificationSettings.BannerDisplayInfo;
+
+        _suppressBannerAppearanceScopeChange = true;
+        try
+        {
+            bannerDisplayComboBox.SelectedValue = selectedDisplayInfo;
+            ShowSelectedBannerColor();
+            positionTopLeftRadioButton.Checked = selectedPosition == BannerPosition.TopLeft;
+            positionTopCenterRadioButton.Checked = selectedPosition == BannerPosition.TopCenter;
+            positionTopRightRadioButton.Checked = selectedPosition == BannerPosition.TopRight;
+            positionCenterLeftRadioButton.Checked = selectedPosition == BannerPosition.CenterLeft;
+            positionCenterRadioButton.Checked = selectedPosition == BannerPosition.Center;
+            positionCenterRightRadioButton.Checked = selectedPosition == BannerPosition.CenterRight;
+            positionBottomLeftRadioButton.Checked = selectedPosition == BannerPosition.BottomLeft;
+            positionBottomCenterRadioButton.Checked = selectedPosition == BannerPosition.BottomCenter;
+            positionBottomRightRadioButton.Checked = selectedPosition == BannerPosition.BottomRight;
+            positionCustomRadioButton.Checked = selectedPosition == BannerPosition.Custom;
+        }
+        finally
+        {
+            _suppressBannerAppearanceScopeChange = false;
+        }
+    }
+
     private void BannerDisplayComboBox_SelectedValueChanged(object sender, EventArgs e)
     {
+        if (_suppressBannerAppearanceScopeChange) return;
+
         SetComboBoxValue<BannerDisplayInfo>(sender, selectedItem =>
-            _notificationSettings.BannerDisplayInfo = selectedItem.Enum);
+        {
+            if (_isMicrophoneMuteBannerAppearance)
+                _notificationSettings.MicrophoneMuteBannerDisplayInfo = selectedItem.Enum;
+            else
+                _notificationSettings.BannerDisplayInfo = selectedItem.Enum;
+        });
     }
 
     private void PositionGroupBox_Paint(object sender, PaintEventArgs e)
@@ -1765,8 +1995,8 @@ public sealed partial class SettingsForm : Form
 
     private void SetBannerPositionValue(RadioButton radioButton, BannerPosition position)
     {
-        if (!radioButton.Checked) return;
-        _notificationSettings.BannerPosition = position;
+        if (!radioButton.Checked || _suppressBannerAppearanceScopeChange) return;
+        SetSelectedBannerPosition(position);
     }
     private void PositionTopLeftRadioButton_CheckedChanged(object sender, EventArgs e) =>
 

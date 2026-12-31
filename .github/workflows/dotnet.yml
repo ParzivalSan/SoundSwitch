@@ -1,8 +1,9 @@
 name: .NET
 
 on:
+  workflow_dispatch:
   push:
-    branches: [dev, master, beta]
+    branches: [dev, master, beta, 'feature/**']
   pull_request:
     branches: [dev, master, beta]
 
@@ -93,6 +94,84 @@ jobs:
     with:
       configuration: Nightly
     secrets: inherit
+
+  build-installer:
+    needs: changes
+    if: github.ref != 'refs/heads/dev' && (needs.changes.outputs.sound-switch == 'true' || needs.changes.outputs.ci == 'true' || github.ref == 'refs/heads/master')
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Detect .NET SDK version
+        id: framework
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content "SoundSwitch/SoundSwitch.csproj"
+          $framework = $project.Project.PropertyGroup.TargetFramework | Select-Object -First 1
+          if ([string]::IsNullOrWhiteSpace($framework)) {
+            throw "Unable to determine TargetFramework from SoundSwitch/SoundSwitch.csproj"
+          }
+          $match = [System.Text.RegularExpressions.Regex]::Match($framework, '^net(?<major>\d+)\.(?<minor>\d+)')
+          if (-not $match.Success) {
+            throw "Unable to derive .NET SDK version from TargetFramework '$framework'"
+          }
+          $dotnetVersion = "{0}.{1}.x" -f $match.Groups['major'].Value, $match.Groups['minor'].Value
+          "dotnet-version=$dotnetVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ steps.framework.outputs.dotnet-version }}
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $regPaths = @(
+            'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Inno Setup 6_is1',
+            'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Inno Setup 6_is1'
+          )
+          $isccPath = $null
+          foreach ($rp in $regPaths) {
+            if (Test-Path $rp) {
+              $installDir = (Get-ItemProperty $rp).InstallLocation
+              if ($installDir -and (Test-Path (Join-Path $installDir 'ISCC.exe'))) {
+                $isccPath = Join-Path $installDir 'ISCC.exe'
+                break
+              }
+            }
+          }
+          if (-not $isccPath) {
+            winget install --id=JRSoftware.InnoSetup --exact --source winget --scope machine --accept-package-agreements --accept-source-agreements
+            if ($LASTEXITCODE -ne 0) { throw "winget install failed with exit code $LASTEXITCODE" }
+          }
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: Install markdown dependency
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip --quiet
+          if ($LASTEXITCODE -ne 0) { throw "Failed to upgrade pip (exit code $LASTEXITCODE)." }
+          python -m pip install markdown --quiet
+          if ($LASTEXITCODE -ne 0) { throw "Failed to install markdown package (exit code $LASTEXITCODE)." }
+      - name: Build unsigned installer
+        shell: pwsh
+        run: .\\tools\\Publish-Release.ps1 -BuildFromSource -Configuration Release -SkipSigning -InstallerReleaseState Nightly
+      - name: Verify x64 installer
+        shell: pwsh
+        run: |
+          $installerDir = Join-Path $PWD 'Final\\Installer'
+          $installer = Get-ChildItem $installerDir -Filter '*_Installer.exe' |
+            Where-Object { $_.Name -notlike '*_arm64*' } | Select-Object -First 1
+          if (-not $installer) { throw "No x64 installer was produced in $installerDir." }
+          Write-Host "Installer: $($installer.FullName)"
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: soundswitch-installer-unsigned
+          path: Final/Installer/*_Installer.exe
+          if-no-files-found: error
 
   release-dry-run:
     needs: changes

@@ -30,6 +30,12 @@ Supported audio formats:
 
 The file is loaded into memory and played through your selected playback device using the system's default audio endpoint, so playback works without any extra setup. If the chosen file is missing, corrupt, or in an unsupported format, SoundSwitch silently falls back to the built-in notification sound.
 
+## Microphone Mute Sounds
+
+The **Microphone mute sounds** section lets you choose separate WAV files for microphone mute and unmute transitions. Select a file independently for each state; use the delete button to return that state to the built-in notification sound.
+
+Choose **Sound**, **Banner Notification**, or **Banner + Sound** in the advanced microphone notification selector. **Banner + Sound** displays the banner and plays the matching WAV at the same time. Leaving either file unset does not disable the sound notification: SoundSwitch uses its built-in sound for that state. The existing **Custom Sound File** setting remains dedicated to device and profile notifications.
+
 ## Banner Options
 
 Banner notifications are designed to **never steal focus** from other applications. They are shown as non-activating windows, so full-screen games and other apps should not minimize or lose focus when a banner appears.
@@ -73,9 +79,7 @@ Both controls use the same timing rules:
 - **Fading** — Show the banner for the configured **On-screen time**, then fade out.
 - **Persistent** — Keep the banner visible until the microphone changes state or is no longer in scope. If both states are Persistent, the same banner updates to show the new state.
 
-Microphone banners use the global banner settings for style, opacity, scale, and
-placement. Fading uses the configured **On-screen time**; Persistent remains visible
-until the microphone changes state or leaves scope.
+The **Configure for** selector in **Banner Options** switches the existing position grid, **Display Info**, and **Background color** between **Switch device / profile** and **Microphone mute**. Both use the same existing position choices; position, display detail, and background color are stored independently. The default Parzival microphone layout is **Icon Only** at **Bottom Right**. On-screen time, opacity, style, and scale remain shared. Fading uses the configured **On-screen time**; Persistent remains visible until the microphone changes state or leaves scope. Persistent mute behavior is unchanged.
 
 The mute action targets the microphone chosen with **Mute microphone** on the [Recording](recording.md) tab, or every connected microphone when **All microphones** is selected there. Only mute banners follow the single-microphone choice; Windows toasts and sounds always report every microphone, and in the all-microphones mode each microphone keeps its own banner.
 

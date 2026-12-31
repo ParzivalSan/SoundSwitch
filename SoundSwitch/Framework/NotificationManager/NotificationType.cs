@@ -21,5 +21,6 @@ public enum NotificationType
     NoNotification = 2,
     CustomNotification = 3,
     ToastNotification = 4,
-    BannerNotification = 5
+    BannerNotification = 5,
+    BannerAndSoundNotification = 6
 }
