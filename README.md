@@ -10,6 +10,14 @@
 
 **No more** navigating througth several menus and screens. Just configure SoundSwitch **once** and you are able to switch between your devices faster than ever before!
 
+## Parzival build
+
+This repository is a personal fork of [SoundSwitch](https://github.com/Belphemur/SoundSwitch), maintained under the **Parzival** name. It keeps the upstream application identity and version numbering while adding custom features and interface changes.
+
+The application identifies this fork as **Parzival Build** in the About window. This is a build identity, not a separate application version; version numbers continue to follow the upstream SoundSwitch version so update and compatibility checks are not changed by the fork label.
+
+Custom changes currently include separate microphone mute/unmute notification sounds and additional microphone-banner appearance settings. Integrations with third-party meeting applications are not included unless explicitly documented as implemented.
+
 ## ✨ Preview
 
 ![Preview](img/preview.gif)

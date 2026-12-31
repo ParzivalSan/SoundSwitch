@@ -101,8 +101,28 @@
             versionLinkLabel.Text = "X.XX.X.XXXXX";
             versionLinkLabel.LinkClicked += Version_LinkClicked;
             // 
+            // buildLabel
+            // 
+            buildLabel.AutoSize = true;
+            buildLabel.Location = new System.Drawing.Point(6, 95);
+            buildLabel.Name = "buildLabel";
+            buildLabel.Size = new System.Drawing.Size(32, 15);
+            buildLabel.TabIndex = 7;
+            buildLabel.Text = "Build";
+            // 
+            // buildValueLabel
+            // 
+            buildValueLabel.AutoSize = true;
+            buildValueLabel.Location = new System.Drawing.Point(148, 95);
+            buildValueLabel.Name = "buildValueLabel";
+            buildValueLabel.Size = new System.Drawing.Size(51, 15);
+            buildValueLabel.TabIndex = 8;
+            buildValueLabel.Text = "Parzival";
+            // 
             // authorAndProgramInfoGroupBox
             // 
+            authorAndProgramInfoGroupBox.Controls.Add(buildValueLabel);
+            authorAndProgramInfoGroupBox.Controls.Add(buildLabel);
             authorAndProgramInfoGroupBox.Controls.Add(maintainerLinkLabel);
             authorAndProgramInfoGroupBox.Controls.Add(maintainedByLabel);
             authorAndProgramInfoGroupBox.Controls.Add(creatorLinkLabel);
@@ -111,7 +131,7 @@
             authorAndProgramInfoGroupBox.Controls.Add(versionLabel);
             authorAndProgramInfoGroupBox.Location = new System.Drawing.Point(8, 57);
             authorAndProgramInfoGroupBox.Name = "authorAndProgramInfoGroupBox";
-            authorAndProgramInfoGroupBox.Size = new System.Drawing.Size(270, 97);
+            authorAndProgramInfoGroupBox.Size = new System.Drawing.Size(270, 119);
             authorAndProgramInfoGroupBox.TabIndex = 5;
             authorAndProgramInfoGroupBox.TabStop = false;
             authorAndProgramInfoGroupBox.Text = "Author and Program Info";
@@ -146,7 +166,7 @@
             creditsAndAttributionGroupBox.Controls.Add(keyboardHotKeySystemLabel);
             creditsAndAttributionGroupBox.Controls.Add(iconsLinkLabel);
             creditsAndAttributionGroupBox.Controls.Add(iconsLabel);
-            creditsAndAttributionGroupBox.Location = new System.Drawing.Point(8, 169);
+            creditsAndAttributionGroupBox.Location = new System.Drawing.Point(8, 191);
             creditsAndAttributionGroupBox.Name = "creditsAndAttributionGroupBox";
             creditsAndAttributionGroupBox.Size = new System.Drawing.Size(270, 146);
             creditsAndAttributionGroupBox.TabIndex = 6;
@@ -245,7 +265,7 @@
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            ClientSize = new System.Drawing.Size(284, 320);
+            ClientSize = new System.Drawing.Size(284, 342);
             Controls.Add(soundSwitchPictureBox);
             Controls.Add(creditsAndAttributionGroupBox);
             Controls.Add(authorAndProgramInfoGroupBox);
@@ -266,6 +286,8 @@
         }
 
         private System.Windows.Forms.Label appNameLabel;
+        private System.Windows.Forms.Label buildLabel;
+        private System.Windows.Forms.Label buildValueLabel;
         private System.Windows.Forms.GroupBox authorAndProgramInfoGroupBox;
         private System.Windows.Forms.Label createdByLabel;
         private System.Windows.Forms.LinkLabel creatorLinkLabel;
