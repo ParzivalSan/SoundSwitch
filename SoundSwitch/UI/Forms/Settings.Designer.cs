@@ -709,7 +709,7 @@ sealed partial class SettingsForm
         switchProfileNotificationLabel.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
         switchProfileNotificationLabel.Location = new System.Drawing.Point(6, 93);
         switchProfileNotificationLabel.Name = "switchProfileNotificationLabel";
-        switchProfileNotificationLabel.Size = new System.Drawing.Size(150, 23);
+        switchProfileNotificationLabel.Size = new System.Drawing.Size(125, 23);
         switchProfileNotificationLabel.TabIndex = 44;
         switchProfileNotificationLabel.Text = "Switch profile";
         switchProfileNotificationLabel.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -719,7 +719,7 @@ sealed partial class SettingsForm
         microphoneMuteNotificationLabel.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
         microphoneMuteNotificationLabel.Location = new System.Drawing.Point(6, 122);
         microphoneMuteNotificationLabel.Name = "microphoneMuteNotificationLabel";
-        microphoneMuteNotificationLabel.Size = new System.Drawing.Size(150, 23);
+        microphoneMuteNotificationLabel.Size = new System.Drawing.Size(125, 23);
         microphoneMuteNotificationLabel.TabIndex = 46;
         microphoneMuteNotificationLabel.Text = "Microphone mute";
         microphoneMuteNotificationLabel.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -729,9 +729,9 @@ sealed partial class SettingsForm
         switchProfileNotificationComboBox.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
         switchProfileNotificationComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
         switchProfileNotificationComboBox.FormattingEnabled = true;
-        switchProfileNotificationComboBox.Location = new System.Drawing.Point(140, 93);
+        switchProfileNotificationComboBox.Location = new System.Drawing.Point(132, 93);
         switchProfileNotificationComboBox.Name = "switchProfileNotificationComboBox";
-        switchProfileNotificationComboBox.Size = new System.Drawing.Size(180, 23);
+        switchProfileNotificationComboBox.Size = new System.Drawing.Size(185, 23);
         switchProfileNotificationComboBox.TabIndex = 43;
         switchProfileNotificationComboBox.SelectedValueChanged += SwitchProfileNotificationComboBox_SelectedValueChanged;
         // 
@@ -740,9 +740,9 @@ sealed partial class SettingsForm
         microphoneMuteNotificationComboBox.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
         microphoneMuteNotificationComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
         microphoneMuteNotificationComboBox.FormattingEnabled = true;
-        microphoneMuteNotificationComboBox.Location = new System.Drawing.Point(140, 122);
+        microphoneMuteNotificationComboBox.Location = new System.Drawing.Point(132, 122);
         microphoneMuteNotificationComboBox.Name = "microphoneMuteNotificationComboBox";
-        microphoneMuteNotificationComboBox.Size = new System.Drawing.Size(180, 23);
+        microphoneMuteNotificationComboBox.Size = new System.Drawing.Size(185, 23);
         microphoneMuteNotificationComboBox.TabIndex = 45;
         microphoneMuteNotificationComboBox.SelectedValueChanged += MicrophoneMuteNotificationComboBox_SelectedValueChanged;
         // 
@@ -765,7 +765,7 @@ sealed partial class SettingsForm
         switchDeviceNotificationLabel.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
         switchDeviceNotificationLabel.Location = new System.Drawing.Point(6, 50);
         switchDeviceNotificationLabel.Name = "switchDeviceNotificationLabel";
-        switchDeviceNotificationLabel.Size = new System.Drawing.Size(150, 23);
+        switchDeviceNotificationLabel.Size = new System.Drawing.Size(125, 23);
         switchDeviceNotificationLabel.TabIndex = 36;
         switchDeviceNotificationLabel.Text = "Switch device";
         switchDeviceNotificationLabel.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -775,9 +775,9 @@ sealed partial class SettingsForm
         switchDeviceNotificationComboBox.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
         switchDeviceNotificationComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
         switchDeviceNotificationComboBox.FormattingEnabled = true;
-        switchDeviceNotificationComboBox.Location = new System.Drawing.Point(140, 50);
+        switchDeviceNotificationComboBox.Location = new System.Drawing.Point(132, 50);
         switchDeviceNotificationComboBox.Name = "switchDeviceNotificationComboBox";
-        switchDeviceNotificationComboBox.Size = new System.Drawing.Size(180, 23);
+        switchDeviceNotificationComboBox.Size = new System.Drawing.Size(185, 23);
         switchDeviceNotificationComboBox.TabIndex = 16;
         switchDeviceNotificationComboBox.SelectedValueChanged += SwitchDeviceNotificationComboBox_SelectedValueChanged;
         // 
