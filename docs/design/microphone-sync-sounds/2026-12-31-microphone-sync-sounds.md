@@ -177,3 +177,13 @@ A community project, Teams2HA (`https://github.com/jimmyeao/TEAMS2HA`), provides
 ### First implementation milestone
 
 Build an isolated Teams diagnostic service with tri-state meeting and mute observations, conservative failure behaviour, structured local logging, and deterministic lifecycle cleanup. Keep it outside the hotkey/microphone mutation path until validation is complete. Discord is deferred.
+
+
+### Implementation progress
+
+- Added `TeamsDesktopObserver` as a read-only service. It detects the new Teams process, tails the current Teams log, tracks active call identifiers, and handles log rotation and process exit.
+- Registered the observer in the application composition root and start/dispose lifecycle.
+- The observer logs only process and meeting lifecycle transitions. It does not log call contents or identifiers.
+- It deliberately does **not** infer Teams mute state from the log file: modern Teams does not reliably emit local mute-state changes there.
+- Windows UI Automation mute observation is not yet implemented. Until that is added and validated, the mute state remains unknown and no synchronisation action is possible.
+- GitHub did not report a workflow run for the observer commits, so a successful build has not yet been confirmed. Validation must include a Windows build and a real Teams desktop meeting.
