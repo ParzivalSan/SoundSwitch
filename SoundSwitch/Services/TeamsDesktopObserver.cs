@@ -33,9 +33,33 @@ public sealed class TeamsDesktopObserver : IDisposable
     private string _currentLogPath;
     private long _position;
     private bool _legacyActiveCall;
+    private bool _meetingStateKnown;
     private bool? _lastLoggedMeetingState;
     private bool? _lastLoggedProcessState;
     private bool _disposed;
+    private readonly object _stateLock = new();
+    private bool? _processRunning;
+    private bool? _meetingActive;
+    private DateTimeOffset? _lastUpdated;
+    private string _availabilityReason = "Waiting for the first Teams check";
+
+    public (bool? ProcessRunning, bool? MeetingActive, DateTimeOffset? LastUpdated, string AvailabilityReason) GetSnapshot()
+    {
+        lock (_stateLock)
+            return (_processRunning, _meetingActive, _lastUpdated, _availabilityReason);
+    }
+
+    private void PublishState(bool? processRunning = null, bool updateProcess = false,
+        bool? meetingActive = null, bool updateMeeting = false, string reason = null)
+    {
+        lock (_stateLock)
+        {
+            if (updateProcess) _processRunning = processRunning;
+            if (updateMeeting) _meetingActive = meetingActive;
+            if (reason != null) _availabilityReason = reason;
+            _lastUpdated = DateTimeOffset.Now;
+        }
+    }
 
     /// <summary>
     /// Starts observing Teams once. Safe to call more than once.
@@ -79,6 +103,7 @@ public sealed class TeamsDesktopObserver : IDisposable
         var running = processes.Length > 0;
         foreach (var process in processes)
             process.Dispose();
+        PublishState(running, updateProcess: true);
         if (_lastLoggedProcessState != running)
         {
             _lastLoggedProcessState = running;
@@ -88,6 +113,7 @@ public sealed class TeamsDesktopObserver : IDisposable
         if (!running)
         {
             ClearCallState();
+            PublishState(meetingActive: null, updateMeeting: true, reason: "Teams is not running");
             _currentLogPath = null;
             _position = 0;
             return;
@@ -96,6 +122,7 @@ public sealed class TeamsDesktopObserver : IDisposable
         var logDirectory = GetLogDirectory();
         if (logDirectory == null || !Directory.Exists(logDirectory))
         {
+            PublishState(meetingActive: null, updateMeeting: true, reason: "Teams local log directory is not available");
             LogOnceUnavailable("Teams local log directory is not available");
             return;
         }
@@ -107,6 +134,7 @@ public sealed class TeamsDesktopObserver : IDisposable
 
         if (latestLog == null)
         {
+            PublishState(meetingActive: null, updateMeeting: true, reason: "No Teams desktop log file was found");
             LogOnceUnavailable("No Teams desktop log file was found");
             return;
         }
@@ -118,6 +146,8 @@ public sealed class TeamsDesktopObserver : IDisposable
             var isRotation = _currentLogPath != null;
             if (isRotation && File.Exists(_currentLogPath))
                 DrainFile(_currentLogPath, ref _position);
+        PublishState(meetingActive: IsMeetingStateKnown ? IsInMeeting : null, updateMeeting: true,
+            reason: IsMeetingStateKnown ? "Call lifecycle is being read from Teams logs" : "Waiting for a live Teams call event");
 
             _currentLogPath = latestLog.FullName;
             _position = isRotation ? 0 : latestLog.Length;
@@ -181,6 +211,7 @@ public sealed class TeamsDesktopObserver : IDisposable
             _legacyActiveCall = false;
         }
 
+        _meetingStateKnown = true;
         if (wasInMeeting != IsInMeeting)
         {
             _lastLoggedMeetingState = IsInMeeting;
@@ -190,6 +221,7 @@ public sealed class TeamsDesktopObserver : IDisposable
     }
 
     private bool IsInMeeting => _legacyActiveCall || _activeCalls.Count > 0;
+    private bool IsMeetingStateKnown => _meetingStateKnown;
 
     private void ClearCallState()
     {
@@ -199,6 +231,7 @@ public sealed class TeamsDesktopObserver : IDisposable
         _activeCalls.Clear();
         _legacyActiveCall = false;
         _lastLoggedMeetingState = false;
+        _meetingStateKnown = false;
     }
 
     private bool _unavailableLogged;
