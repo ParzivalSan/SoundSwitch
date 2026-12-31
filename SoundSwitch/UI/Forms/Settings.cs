@@ -221,9 +221,10 @@ public sealed partial class SettingsForm : Form
         telemetryCheckbox.Location = new Point(6, 147);
 #endif
         Icon = ResourceSettingsIcon;
-        Text = AssemblyUtils.GetReleaseState() == AssemblyUtils.ReleaseState.Beta
-            ? $"{SettingsStrings.settings} {AssemblyUtils.GetReleaseState()}"
-            : SettingsStrings.settings;
+        var releaseState = AssemblyUtils.GetReleaseState();
+        Text = releaseState == AssemblyUtils.ReleaseState.Beta
+            ? $"{SettingsStrings.settings} {releaseState} - Parzival Build"
+            : $"{SettingsStrings.settings} - Parzival Build";
         LocalizeForm();
 
         new ToolTip().SetToolTip(closeButton, SettingsStrings.buttonClose_tooltip);
