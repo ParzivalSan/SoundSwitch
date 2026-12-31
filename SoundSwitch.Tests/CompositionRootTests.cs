@@ -260,6 +260,7 @@ public class CompositionRootTests
             settingsService,
             notificationManager,
             MMNotificationClient.Instance,
+            new TeamsDesktopObserver(),
             new FakeInfrastructure(),
             new Lazy<TrayIcon>(() => throw new InvalidOperationException("the UI-thread managers are not constructed by this test")),
             new Lazy<ProfileManager>(() => throw new InvalidOperationException("the UI-thread managers are not constructed by this test")),
