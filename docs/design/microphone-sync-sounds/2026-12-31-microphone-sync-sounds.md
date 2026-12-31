@@ -156,3 +156,24 @@ References:
 ### Next validation step
 
 Create a Discord Developer application for Parzival, add the owner's Discord account as a tester, and provide only the application's public Client ID. Never commit or share the application client secret or OAuth tokens. Then build a small read-only IPC probe and validate the event lifecycle before integrating it with the Windows microphone transition pipeline.
+
+
+## 14. Teams-first implementation plan (2026-12-31)
+
+The repository owner has explicitly prioritised the **Microsoft Teams desktop application** over Discord. Work is therefore being developed on the separate branch `feature/teams-microphone-sync`, based on `feature/microphone-sync-sounds`. The latter remains unchanged as the known-good fallback.
+
+The earlier Teams decision above is refined as follows:
+
+- Do not use the retired third-party API or blind keyboard shortcuts.
+- Investigate a read-only, best-effort local observer for the new Teams desktop client.
+- Use Teams local log events only as candidate evidence for meeting lifecycle. Track call identifiers where present, handle log rotation and process exit, and expire stale state. A running process or microphone-capture registry timestamp alone must never mean “in a meeting”.
+- Investigate Windows UI Automation for the visible meeting toolbar's accessible mute/unmute control. Treat a missing, ambiguous, inaccessible, or unrecognised control as **Unknown**, not as muted or unmuted. This may require the Teams window to be available and may be affected by UI language or client updates.
+- Treat the Windows microphone capture registry timestamps only as supporting diagnostics; they indicate microphone capture activity, not Teams meeting or self-mute state.
+- The initial implementation is diagnostic and read-only. It must not click Teams controls, send shortcuts, change endpoint state, or synchronise mute in either direction.
+- Only after real-world validation on the owner's Teams desktop client may we design an opt-in synchronisation path. Any future control path must establish active meeting and current local mute state, and must avoid toggling when state is unknown.
+
+A community project, Teams2HA (`https://github.com/jimmyeao/TEAMS2HA`), provides implementation leads for log-based meeting lifecycle observation and UI Automation-based mute-state observation. These are undocumented client behaviours, not Microsoft-supported APIs; they are research leads and must be independently validated. Its reported UI scraping limitations (visible window requirement and locale-sensitive accessible names) are explicit risks.
+
+### First implementation milestone
+
+Build an isolated Teams diagnostic service with tri-state meeting and mute observations, conservative failure behaviour, structured local logging, and deterministic lifecycle cleanup. Keep it outside the hotkey/microphone mutation path until validation is complete. Discord is deferred.
