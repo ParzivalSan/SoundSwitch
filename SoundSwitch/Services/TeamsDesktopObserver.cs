@@ -29,6 +29,7 @@ public sealed class TeamsDesktopObserver : IDisposable
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     private readonly CancellationTokenSource _cancellation = new();
     private readonly HashSet<string> _activeCalls = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, bool> _callMuteStates = new(StringComparer.OrdinalIgnoreCase);
     private Task _worker;
     private string _currentLogPath;
     private long _position;
@@ -40,22 +41,25 @@ public sealed class TeamsDesktopObserver : IDisposable
     private readonly object _stateLock = new();
     private bool? _processRunning;
     private bool? _meetingActive;
+    private bool? _microphoneMuted;
     private DateTimeOffset? _lastUpdated;
     private string _availabilityReason = "Waiting for the first Teams check";
 
-    public (bool? ProcessRunning, bool? MeetingActive, DateTimeOffset? LastUpdated, string AvailabilityReason) GetSnapshot()
+    public (bool? ProcessRunning, bool? MeetingActive, bool? MicrophoneMuted, DateTimeOffset? LastUpdated, string AvailabilityReason) GetSnapshot()
     {
         lock (_stateLock)
-            return (_processRunning, _meetingActive, _lastUpdated, _availabilityReason);
+            return (_processRunning, _meetingActive, _microphoneMuted, _lastUpdated, _availabilityReason);
     }
 
     private void PublishState(bool? processRunning = null, bool updateProcess = false,
-        bool? meetingActive = null, bool updateMeeting = false, string reason = null)
+        bool? meetingActive = null, bool updateMeeting = false,
+        bool? microphoneMuted = null, bool updateMicrophone = false, string reason = null)
     {
         lock (_stateLock)
         {
             if (updateProcess) _processRunning = processRunning;
             if (updateMeeting) _meetingActive = meetingActive;
+            if (updateMicrophone) _microphoneMuted = microphoneMuted;
             if (reason != null) _availabilityReason = reason;
             _lastUpdated = DateTimeOffset.Now;
         }
@@ -113,7 +117,8 @@ public sealed class TeamsDesktopObserver : IDisposable
         if (!running)
         {
             ClearCallState();
-            PublishState(meetingActive: null, updateMeeting: true, reason: "Teams is not running");
+            PublishState(meetingActive: null, updateMeeting: true, microphoneMuted: null, updateMicrophone: true,
+                reason: "Teams is not running");
             _currentLogPath = null;
             _position = 0;
             return;
@@ -122,7 +127,8 @@ public sealed class TeamsDesktopObserver : IDisposable
         var logDirectory = GetLogDirectory();
         if (logDirectory == null || !Directory.Exists(logDirectory))
         {
-            PublishState(meetingActive: null, updateMeeting: true, reason: "Teams local log directory is not available");
+            PublishState(meetingActive: null, updateMeeting: true, microphoneMuted: null, updateMicrophone: true,
+                reason: "Teams local log directory is not available");
             LogOnceUnavailable("Teams local log directory is not available");
             return;
         }
@@ -134,7 +140,8 @@ public sealed class TeamsDesktopObserver : IDisposable
 
         if (latestLog == null)
         {
-            PublishState(meetingActive: null, updateMeeting: true, reason: "No Teams desktop log file was found");
+            PublishState(meetingActive: null, updateMeeting: true, microphoneMuted: null, updateMicrophone: true,
+                reason: "No Teams desktop log file was found");
             LogOnceUnavailable("No Teams desktop log file was found");
             return;
         }
@@ -147,6 +154,7 @@ public sealed class TeamsDesktopObserver : IDisposable
             if (isRotation && File.Exists(_currentLogPath))
                 DrainFile(_currentLogPath, ref _position);
         PublishState(meetingActive: IsMeetingStateKnown ? IsInMeeting : null, updateMeeting: true,
+            microphoneMuted: GetMicrophoneMuted(), updateMicrophone: true,
             reason: IsMeetingStateKnown ? "Call lifecycle is being read from Teams logs" : "Waiting for a live Teams call event");
 
             _currentLogPath = latestLog.FullName;
@@ -180,6 +188,20 @@ public sealed class TeamsDesktopObserver : IDisposable
 
     private void ProcessLine(string line)
     {
+        var isMuteChange = line.Contains("reportMuteStateChange for callId: ", StringComparison.Ordinal);
+        if (isMuteChange)
+        {
+            var muteCallId = ExtractCallId(line);
+            var muteStateIndex = line.IndexOf("mute state:", StringComparison.Ordinal);
+            if (muteCallId != null && muteStateIndex >= 0)
+            {
+                var value = line.Substring(muteStateIndex + "mute state:".Length).Trim();
+                if (bool.TryParse(value, out var muted))
+                    _callMuteStates[muteCallId] = muted;
+            }
+            return;
+        }
+
         var isStart = line.Contains("NotifyCallActive", StringComparison.Ordinal)
             || line.Contains("reportCallActive", StringComparison.Ordinal)
             || line.Contains("reportCallAccepted", StringComparison.Ordinal);
@@ -207,6 +229,7 @@ public sealed class TeamsDesktopObserver : IDisposable
         else if (callId != null)
         {
             _activeCalls.Remove(callId);
+            _callMuteStates.Remove(callId);
             if (_activeCalls.Count == 0 && _legacyActiveCall)
                 _legacyActiveCall = false;
         }
@@ -225,6 +248,15 @@ public sealed class TeamsDesktopObserver : IDisposable
     }
 
     private bool IsInMeeting => _legacyActiveCall || _activeCalls.Count > 0;
+
+    private bool? GetMicrophoneMuted()
+    {
+        if (_activeCalls.Count == 0 || _activeCalls.Any(callId => !_callMuteStates.ContainsKey(callId)))
+            return null;
+
+        var states = _activeCalls.Select(callId => _callMuteStates[callId]).Distinct().Take(2).ToArray();
+        return states.Length == 1 ? states[0] : null;
+    }
     private bool IsMeetingStateKnown => _meetingStateKnown;
 
     private void ClearCallState()
@@ -233,6 +265,7 @@ public sealed class TeamsDesktopObserver : IDisposable
             Log.Information("Teams process stopped; clearing observed meeting state");
 
         _activeCalls.Clear();
+        _callMuteStates.Clear();
         _legacyActiveCall = false;
         _lastLoggedMeetingState = false;
         _meetingStateKnown = false;
