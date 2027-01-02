@@ -1126,7 +1126,6 @@ public sealed partial class SettingsForm : Form
         AddLine("Last update:", 106, out _teamsUpdatedValueLabel);
         AddLine("Details:", 132, out _teamsReasonValueLabel);
         _teamsReasonValueLabel.MaximumSize = new Size(420, 0);
-        _teamsMicrophoneValueLabel.Text = "Not available (UI Automation not implemented)";
         troubleshootingLabel.Visible = false;
         troubleshootingTabPage.Controls.Add(group);
         group.BringToFront();
@@ -1146,6 +1145,9 @@ public sealed partial class SettingsForm : Form
             state.ProcessRunning == false ? "Not detected" : "Unknown";
         _teamsMeetingValueLabel.Text = state.MeetingActive == true ? "Active" :
             state.MeetingActive == false ? "Inactive" : "Unknown";
+        _teamsMicrophoneValueLabel.Text = state.MicrophoneMuted == true ? "Muted" :
+            state.MicrophoneMuted == false ? "Unmuted" :
+            state.MeetingActive == false ? "No active Teams call" : "Unknown";
         _teamsUpdatedValueLabel.Text = state.LastUpdated?.ToLocalTime().ToString("T") ?? "—";
         _teamsReasonValueLabel.Text = state.AvailabilityReason;
     }
