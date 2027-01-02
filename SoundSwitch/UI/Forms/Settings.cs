@@ -1108,8 +1108,8 @@ public sealed partial class SettingsForm : Form
         var group = new GroupBox
         {
             Text = "Microsoft Teams diagnostics",
-            Location = new Point(12, 12),
-            Size = new Size(620, 190),
+            Location = new Point(12, 174),
+            Size = new Size(620, 142),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
         };
         void AddLine(string caption, int y, out Label value)
@@ -1127,7 +1127,9 @@ public sealed partial class SettingsForm : Form
         AddLine("Details:", 132, out _teamsReasonValueLabel);
         _teamsReasonValueLabel.MaximumSize = new Size(420, 0);
         _teamsMicrophoneValueLabel.Text = "Not available (UI Automation not implemented)";
+        troubleshootingLabel.Visible = false;
         troubleshootingTabPage.Controls.Add(group);
+        group.BringToFront();
 
         _teamsDiagnosticsTimer = new System.Windows.Forms.Timer { Interval = 1000 };
         _teamsDiagnosticsTimer.Tick += (_, _) => RefreshTeamsDiagnostics();
