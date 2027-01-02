@@ -98,9 +98,7 @@ public sealed class TeamsDesktopObserver : IDisposable
 
             try
             {
-                var recovery = Task.Delay(RecoveryInterval, cancellationToken);
-                var changed = _changeSignal.WaitAsync(cancellationToken);
-                await Task.WhenAny(recovery, changed).ConfigureAwait(false);
+                await _changeSignal.WaitAsync(RecoveryInterval, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
