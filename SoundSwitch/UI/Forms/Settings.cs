@@ -84,7 +84,6 @@ public sealed partial class SettingsForm : Form
     private readonly IAppInfrastructure _infrastructure;
     private readonly TooltipInfoFactory _tooltipInfoFactory;
     private readonly TeamsDesktopObserver _teamsDesktopObserver;
-    private System.Windows.Forms.Timer _teamsDiagnosticsTimer;
     private Label _teamsProcessValueLabel;
     private Label _teamsMeetingValueLabel;
     private Label _teamsMicrophoneValueLabel;
@@ -1130,15 +1129,29 @@ public sealed partial class SettingsForm : Form
         troubleshootingTabPage.Controls.Add(group);
         group.BringToFront();
 
-        _teamsDiagnosticsTimer = new System.Windows.Forms.Timer { Interval = 1000 };
-        _teamsDiagnosticsTimer.Tick += (_, _) => RefreshTeamsDiagnostics();
-        _teamsDiagnosticsTimer.Start();
+        if (_teamsDesktopObserver != null)
+            _teamsDesktopObserver.StateChanged += TeamsDesktopObserver_StateChanged;
+        RefreshTeamsDiagnostics();
+    }
+
+    private void TeamsDesktopObserver_StateChanged(object sender, EventArgs e)
+    {
+        if (IsDisposed || Disposing || !IsHandleCreated)
+            return;
+
+        if (InvokeRequired)
+        {
+            try { BeginInvoke((Action)RefreshTeamsDiagnostics); }
+            catch (InvalidOperationException) { /* The form is closing. */ }
+            return;
+        }
+
         RefreshTeamsDiagnostics();
     }
 
     private void RefreshTeamsDiagnostics()
     {
-        if (_teamsDesktopObserver == null)
+        if (_teamsDesktopObserver == null || IsDisposed)
             return;
         var state = _teamsDesktopObserver.GetSnapshot();
         _teamsProcessValueLabel.Text = state.ProcessRunning == true ? "Detected" :
@@ -1262,8 +1275,8 @@ public sealed partial class SettingsForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        _teamsDiagnosticsTimer?.Stop();
-        _teamsDiagnosticsTimer?.Dispose();
+        if (_teamsDesktopObserver != null)
+            _teamsDesktopObserver.StateChanged -= TeamsDesktopObserver_StateChanged;
         _deviceListRefreshedSubscription?.Dispose();
         _themeChangedSubscription?.Dispose();
         _displaySettingsChangedSubscription?.Dispose();
