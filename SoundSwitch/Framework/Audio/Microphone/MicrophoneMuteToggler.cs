@@ -1,4 +1,5 @@
-﻿using System;\nusing System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 
 using JetBrains.Annotations;
 
