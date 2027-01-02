@@ -165,8 +165,9 @@ public sealed class TeamsDesktopObserver : IDisposable
 
         DrainFile(_currentLogPath, ref _position);
         PublishState(meetingActive: IsMeetingStateKnown ? IsInMeeting : null, updateMeeting: true,
+            microphoneMuted: GetMicrophoneMuted(), updateMicrophone: true,
             reason: IsMeetingStateKnown
-                ? "Call lifecycle is being read from Teams logs"
+                ? "Call lifecycle and microphone state are being read from Teams logs"
                 : "Waiting for a live Teams call event");
     }
 
