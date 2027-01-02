@@ -26,7 +26,9 @@ namespace SoundSwitch.Services;
 /// </summary>
 public sealed class TeamsDesktopObserver : IDisposable
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan RecoveryInterval = TimeSpan.FromSeconds(2);
+    private readonly SemaphoreSlim _changeSignal = new(0, 1);
+    private FileSystemWatcher _logWatcher;
     private readonly CancellationTokenSource _cancellation = new();
     private readonly HashSet<string> _activeCalls = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, bool> _callMuteStates = new(StringComparer.OrdinalIgnoreCase);
@@ -38,6 +40,8 @@ public sealed class TeamsDesktopObserver : IDisposable
     private bool? _lastLoggedMeetingState;
     private bool? _lastLoggedProcessState;
     private bool _disposed;
+
+    public event EventHandler StateChanged;
     private readonly object _stateLock = new();
     private bool? _processRunning;
     private bool? _meetingActive;
@@ -63,6 +67,8 @@ public sealed class TeamsDesktopObserver : IDisposable
             if (reason != null) _availabilityReason = reason;
             _lastUpdated = DateTimeOffset.Now;
         }
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -92,7 +98,9 @@ public sealed class TeamsDesktopObserver : IDisposable
 
             try
             {
-                await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(false);
+                var recovery = Task.Delay(RecoveryInterval, cancellationToken);
+                var changed = _changeSignal.WaitAsync(cancellationToken);
+                await Task.WhenAny(recovery, changed).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -146,6 +154,8 @@ public sealed class TeamsDesktopObserver : IDisposable
             return;
         }
 
+        EnsureLogWatcher(logDirectory);
+
         if (!string.Equals(_currentLogPath, latestLog.FullName, StringComparison.OrdinalIgnoreCase))
         {
             // Start at EOF on first attach: historical call lines must not be replayed as
@@ -169,6 +179,36 @@ public sealed class TeamsDesktopObserver : IDisposable
             reason: IsMeetingStateKnown
                 ? "Call lifecycle and microphone state are being read from Teams logs"
                 : "Waiting for a live Teams call event");
+    }
+
+
+    private void EnsureLogWatcher(string directory)
+    {
+        if (_logWatcher != null && string.Equals(_logWatcher.Path, directory, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _logWatcher?.Dispose();
+        _logWatcher = new FileSystemWatcher(directory, "MSTeams*.log")
+        {
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            EnableRaisingEvents = true
+        };
+        _logWatcher.Changed += (_, _) => SignalLogChange();
+        _logWatcher.Created += (_, _) => SignalLogChange();
+        _logWatcher.Renamed += (_, _) => SignalLogChange();
+    }
+
+    private void SignalLogChange()
+    {
+        try
+        {
+            if (_changeSignal.CurrentCount == 0)
+                _changeSignal.Release();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The observer is shutting down.
+        }
     }
 
     private void DrainFile(string path, ref long position)
@@ -329,6 +369,8 @@ public sealed class TeamsDesktopObserver : IDisposable
             // Expected during shutdown.
         }
 
+        _logWatcher?.Dispose();
+        _changeSignal.Dispose();
         _cancellation.Dispose();
     }
 }
