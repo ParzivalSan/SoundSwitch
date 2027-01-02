@@ -236,7 +236,13 @@ public sealed class TeamsDesktopObserver : IDisposable
             {
                 var value = line.Substring(muteStateIndex + "mute state:".Length).Trim();
                 if (bool.TryParse(value, out var muted))
+                {
+                    var receivedAtUtc = DateTimeOffset.UtcNow;
                     _callMuteStates[muteCallId] = muted;
+                    Log.Information(
+                        "TeamsMuteEventReceived at {ReceivedAtUtc} callId {CallId} muted {Muted}",
+                        receivedAtUtc, muteCallId, muted);
+                }
             }
             return;
         }
