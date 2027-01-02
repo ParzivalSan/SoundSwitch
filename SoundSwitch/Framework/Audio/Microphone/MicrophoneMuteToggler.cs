@@ -1,4 +1,4 @@
-﻿using System;
+﻿using System;\nusing System.Diagnostics;
 
 using JetBrains.Annotations;
 
@@ -62,6 +62,12 @@ public class MicrophoneMuteToggler : IMicrophoneMuteToggler
             return null;
         }
 
+        var operationId = Guid.NewGuid();
+        var requestedAtUtc = DateTimeOffset.UtcNow;
+        var stopwatch = Stopwatch.StartNew();
+        Log.Information("SoundSwitchMuteRequested at {RequestedAtUtc} operationId {OperationId} device {Device}",
+            requestedAtUtc, operationId, microphone.FriendlyName);
+
         var result = _switcher.InteractWithDevice<(string Name, bool NewMuteState)>(microphone, device =>
         {
             try
@@ -83,6 +89,14 @@ public class MicrophoneMuteToggler : IMicrophoneMuteToggler
 
             return default;
         });
+
+        stopwatch.Stop();
+        if (result != default)
+            Log.Information("SoundSwitchMuteApplied at {AppliedAtUtc} operationId {OperationId} device {Device} muted {Muted} elapsedMs {ElapsedMs}",
+                DateTimeOffset.UtcNow, operationId, result.Name, result.NewMuteState, stopwatch.Elapsed.TotalMilliseconds);
+        else
+            Log.Warning("SoundSwitchMuteFailed at {FailedAtUtc} operationId {OperationId} elapsedMs {ElapsedMs}",
+                DateTimeOffset.UtcNow, operationId, stopwatch.Elapsed.TotalMilliseconds);
 
         return result == default ? null : result;
     }
@@ -168,6 +182,12 @@ public class MicrophoneMuteToggler : IMicrophoneMuteToggler
             return null;
         }
 
+        var operationId = Guid.NewGuid();
+        var requestedAtUtc = DateTimeOffset.UtcNow;
+        var stopwatch = Stopwatch.StartNew();
+        Log.Information("SoundSwitchMuteRequested at {RequestedAtUtc} operationId {OperationId} device {Device} desiredMuted {Muted}",
+            requestedAtUtc, operationId, microphone.FriendlyName, muteState);
+
         var result = _switcher.InteractWithDevice<(string Name, bool NewMuteState)>(microphone, device =>
         {
             try
@@ -188,6 +208,14 @@ public class MicrophoneMuteToggler : IMicrophoneMuteToggler
 
             return default;
         });
+
+        stopwatch.Stop();
+        if (result != default)
+            Log.Information("SoundSwitchMuteApplied at {AppliedAtUtc} operationId {OperationId} device {Device} muted {Muted} elapsedMs {ElapsedMs}",
+                DateTimeOffset.UtcNow, operationId, result.Name, result.NewMuteState, stopwatch.Elapsed.TotalMilliseconds);
+        else
+            Log.Warning("SoundSwitchMuteFailed at {FailedAtUtc} operationId {OperationId} desiredMuted {Muted} elapsedMs {ElapsedMs}",
+                DateTimeOffset.UtcNow, operationId, muteState, stopwatch.Elapsed.TotalMilliseconds);
 
         return result == default ? null : result;
     }
